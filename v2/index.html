@@ -50,7 +50,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}h
 .back{display:block;margin-top:12px;text-align:center;color:var(--soft);font-size:14px}
 </style>
 <div id="note" role="status"></div>
-<div id="grid" role="group" aria-label="The whole day: done, then remaining"></div>
+<div id="grid" role="group" aria-label="The whole day, in the same order as the list"></div>
 <style>
 h2{font-size:18px;font-weight:600}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:22px 0 10px}
@@ -131,9 +131,9 @@ const tickLog=()=>{const e=$('since');if(e)e.textContent=since()};
 function note(){$('note').innerHTML=dead?esc(dead):Object.keys(failed).length?'Some changes were not saved. <button data-a="retry">Try again</button>':slow&&!ok()?'Still trying to reach your saved data.':temp}
 const same=(t,b)=>live().every(i=>(t.n[i.id]||0)===(b[i.id]?.length||0));
 function render(){if(drag)return;const f=document.activeElement?.id,b=ok()?cur():{},L=tasks(),z=slp(),tot=used(b);note();
- const seg=(i,done)=>'<i'+(done?' class="done"':'')+' style="--c:'+i.color+'"></i>',dn=[],left=[],end=[];
- for(const i of [...L,z])for(const v of b[i.id]||[])(v?dn:i===z?end:left).push(seg(i,v));
- while(dn.length+left.length+end.length<48)left.push('<i></i>');$('grid').innerHTML=dn.concat(left,end).join('');
+ const seg=(i,done)=>'<i'+(done?' class="done"':'')+' style="--c:'+i.color+'"></i>',bar=[];
+ for(const i of [...L,z])for(const v of b[i.id]||[])bar.push(seg(i,v));
+ while(bar.length<48)bar.push('<i></i>');$('grid').innerHTML=bar.join('');
  const T=tpls(),sel=T.find(t=>same(t,b))||T.find(t=>t.id===days[now]?.tpl);
  $('view').innerHTML=!ok()?(dead?'':'<p class="quiet" style="margin-top:16px">Loading</p>'):!L.length?'<div class="hd"><h2>Pick your activities</h2></div><div class="chips">'+START.map((n,i)=>'<button id="c-'+i+'" data-a="pick" data-v="'+i+'" aria-pressed="'+picks.has(i)+'">'+n+'</button>').join('')+'</div><div class="acts"><button class="go" id="b-start" data-a="start"'+(picks.size?'':' disabled')+'>Add these</button><button id="b-add" data-a="item" data-v="">Type my own</button></div>':
  '<div id="list" role="group" aria-label="Activities">'+
