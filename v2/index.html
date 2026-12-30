@@ -52,6 +52,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}h
 .free{background:var(--pan);min-height:40px}.free span{align-self:stretch;display:flex;align-items:center;padding:0 0 0 8px;border-left:2px solid #fff;color:var(--ink)}.boxes .blank{height:auto!important;aspect-ratio:1!important;border:1.5px dashed #fff}
 .tplrow #s-tpl{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--pan);text-align:start;font-weight:500;padding:0 12px}#s-tpl span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.picks{display:grid;gap:6px}.picks button{text-align:start}
 .row .lab{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.row.drag.drag{box-shadow:0 0 0 1px #fff9,0 0 16px 4px #fff7}.row.drag::after{content:'';position:absolute;inset:0;border:2px dashed #fff;border-radius:inherit;transform:translateY(calc(-1 * var(--dy,0px)));pointer-events:none;z-index:-1}
 .stepper{display:flex;align-items:center;justify-content:center;gap:16px;margin:12px 0}.stepper button{width:56px;font-size:24px}.stepper b{min-width:56px;text-align:center;font-size:20px}
 .back{display:block;margin-top:12px;text-align:center;color:var(--soft);font-size:14px}
 </style>
@@ -140,7 +141,7 @@ function tickNow(){const l=$('nowline');if(!l)return;const n=(Date.now()-startMs
 /* drawing */
 function note(){$('note').innerHTML=dead?esc(dead):Object.keys(failed).length?'Some changes were not saved. <button data-a="retry">Try again</button>':slow&&!ok()?'Still trying to reach your saved data.':temp}
 const same=(t,b)=>live().every(i=>(t.n[i.id]||0)===(b[i.id]?.length||0));
-function render(){if(drag)return;const f=document.activeElement?.id,b=ok()?cur():{},L=tasks(),z=slp(),tot=used(b);note();
+function render(){if(drag)return;if(window.holding){window.missed=true;return}const f=document.activeElement?.id,b=ok()?cur():{},L=tasks(),z=slp(),tot=used(b);note();
  const seg=(i,done)=>'<i'+(done?' class="done"':'')+' style="--c:'+i.color+'"></i>',bar=[],night=(b[z.id]||[]).map(()=>seg(z,1).replace('<i','<i data-z'));
  if(main.tapOrder){const left={},seq=[];for(const i of L)left[i.id]=(b[i.id]||[]).filter(Boolean).length;
   for(const e of days[now]?.taps||[]){if(e.v)seq.push(e.id);else{const k=seq.lastIndexOf(e.id);if(k>=0)seq.splice(k,1)}}
@@ -230,9 +231,9 @@ document.addEventListener('pointerup',e=>{if(!mv||e.pointerId!==mv.p)return;cons
 document.addEventListener('pointercancel',e=>{if(mv&&e.pointerId===mv.p){endMove();render()}});
 const movable=o=>!!o&&o.classList.contains('row')&&o.dataset.id!==slp().id;
 let lift=null;
-function unlift(){if(lift){clearTimeout(lift.t);lift=null}}
+function unlift(){if(lift){clearTimeout(lift.t);lift=null}if(window.holding){window.holding=false;if(window.missed){window.missed=false;setTimeout(render,80)}}}
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('.lab');if(!t||lift||drag||chosen.size||e.button||!ok()||!movable(t.parentNode))return;skip=false;
- lift={p:e.pointerId,x:e.clientX,y:e.clientY,py:e.pageY,t:setTimeout(()=>{const el=t.parentNode;drag={el,y:lift.py,p:lift.p};el.classList.add('drag');skip=true;navigator.vibrate?.(20);lift=null},450)}});
+ window.holding=true;lift={p:e.pointerId,x:e.clientX,y:e.clientY,py:e.pageY,t:setTimeout(()=>{const el=t.parentNode;drag={el,y:lift.py,p:lift.p};el.classList.add('drag');skip=true;navigator.vibrate?.(20);lift=null},450)}});
 document.addEventListener('pointermove',e=>{if(lift&&e.pointerId===lift.p&&Math.hypot(e.clientX-lift.x,e.clientY-lift.y)>10)unlift()});
 for(const n of['pointerup','pointercancel'])document.addEventListener(n,unlift);
 document.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
@@ -246,7 +247,7 @@ document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.p)retur
  if(e.clientY<60)scrollBy(0,-12);else if(e.clientY>innerHeight-60)scrollBy(0,12);
  for(let o;movable(o=el.nextElementSibling)&&e.pageY-drag.y>o.offsetHeight/2;)mv(o,true);
  for(let o;movable(o=el.previousElementSibling)&&drag.y-e.pageY>o.offsetHeight/2;)mv(o,false);
- el.style.transform='translateY('+(e.pageY-drag.y)+'px)'});
+ el.style.transform='translateY('+(e.pageY-drag.y)+'px)';el.style.setProperty('--dy',(e.pageY-drag.y)+'px')});
 const drop=e=>{if(!drag||e.pointerId!==drag.p)return;const ids=[...drag.el.parentNode.querySelectorAll('.row')].filter(movable).map(x=>x.dataset.id);drag=null;reorder(ids);render()};
 document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
 document.addEventListener('keydown',e=>{const id=e.target.dataset?.h,d={ArrowUp:-1,ArrowDown:1}[e.key];if(!id||!d)return;e.preventDefault();const a=tasks().map(i=>i.id),k=a.indexOf(id);if(!a[k+d])return;[a[k],a[k+d]]=[a[k+d],a[k]];reorder(a);render()});
