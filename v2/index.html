@@ -242,6 +242,7 @@ $('grid').addEventListener('click',e=>{if(!ok())return;
  if(e.target.closest('[data-z]')){main={...main,sleepLeft:!main.sleepLeft};save('settings/main',main);render();return toast(main.sleepLeft?'Sleep on the left':'Sleep on the right')}main={...main,tapOrder:!main.tapOrder};save('settings/main',main);render();toast(main.tapOrder?'Top bar: order you tapped':'Top bar: list order')});
 function slot(el,dy){let d=$('slot');if(!d){d=document.createElement('div');d.id='slot';document.body.appendChild(d)}const r=el.getBoundingClientRect();
  d.style.cssText='left:'+(r.left+scrollX)+'px;top:'+(r.top-dy+scrollY)+'px;width:'+r.width+'px;height:'+r.height+'px';d.style.borderRadius=getComputedStyle(el).borderRadius}
+function seed(){const b={};[['Eat',4,'#ff8a3d'],['Work',16,'#5b8cff'],['Drive',2,'#ffdc1f'],['Chores',4,'#3ddc84'],['Free time',4,'#f45ee0'],['Gym',2,'#ff5252'],['Sleep',16,'#85868c']].forEach(([name,n,color],k)=>{const id=name==='Sleep'?'sleep':uid();saveItem({id,name,color,order:k+1});b[id]=zeros(n)});put(b)}
 /* reordering: neighbours move around the dragged row, so the finger never loses it */
 function reorder(ids){ids.forEach((id,k)=>{if(items[id].order!==k+1)saveItem({...items[id],order:k+1})})}
 document.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-h]');if(!g||drag||e.button)return;const el=g.closest('.row');drag={el,y:e.pageY,p:e.pointerId};el.classList.add('drag')});
@@ -266,7 +267,7 @@ const tick=()=>{const t=today();if(t!==now){now=t;render()}};
 addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(pend).forEach(pump);else{tick();tickLog()}});
 async function boot(d){h=self.claude?.hot;render();setInterval(tick,60000);setInterval(tickLog,10000);setTimeout(()=>{slow=1;note()},10000);
  db=self.claude?.use?await claude.use('db').catch(()=>null):localDb();if(!db){dead='Saved data is not available here. Sign in to Claude and open this page again.';return render()}
- let back=d?.v===2?d.dl:null;const got=()=>{render();if(back&&ok()){dl=back;back=null;if(!dl.id||items[dl.id]||dl.k==='tpl')sheet();else dl=null}};
+ let back=d?.v===2?d.dl:null;const got=()=>{if(ok()&&!Object.keys(items).length)seed();render();if(back&&ok()){dl=back;back=null;if(!dl.id||items[dl.id]||dl.k==='tpl')sheet();else dl=null}};
  const list=(q,name,o,f)=>{const seen={};for(const s of q.docs){seen[s.id]=1;if(!lock(name+'/'+s.id))o[s.id]=f(s)}if(!q.metadata.fromCache){for(const k in o)if(!seen[k]&&!lock(name+'/'+k))delete o[k];ready[name]=1}got()};
  db.collection('items').onSnapshot(q=>list(q,'items',items,s=>({...s.data(),id:s.id})),die);
  db.collection('days').where('date','>=',today(60)).onSnapshot(q=>list(q,'days',days,s=>copy(s.data())),die);
