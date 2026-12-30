@@ -53,6 +53,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}h
 .tplrow #s-tpl{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--pan);text-align:start;font-weight:500;padding:0 12px}#s-tpl span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.picks{display:grid;gap:6px}.picks button{text-align:start}
 .row .lab{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .row.drag.drag{box-shadow:0 0 0 1px #fff9,0 0 16px 4px #fff7}.row.drag.drag{background:var(--pan)}#slot{position:absolute;border:2px dashed #fff;border-radius:6px;pointer-events:none;z-index:1}
+.just{display:flex;gap:6px;margin-top:10px}.just button{width:52px;display:grid;place-items:center;background:var(--key)}.just button[aria-pressed=true]{background:var(--ink);color:#19191b}
 .stepper{display:flex;align-items:center;justify-content:center;gap:16px;margin:12px 0}.stepper button{width:56px;font-size:24px}.stepper b{min-width:56px;text-align:center;font-size:20px}
 .back{display:block;margin-top:12px;text-align:center;color:var(--soft);font-size:14px}
 </style>
@@ -104,10 +105,10 @@ async function pump(p){clearTimeout(timers[p]);if(busy[p])return;busy[p]=1;
 function blocksOf(d){if(d.blocks)return copy(d.blocks);const o={},sp={};for(const e of d.log||[])for(const k in e.parts)sp[k]=(sp[k]||0)+e.parts[k];
  for(const k in d.budget||{}){const n=Math.round(d.budget[k]/30);o[k]=zeros(n).map((_,i)=>i<Math.floor((sp[k]||0)/30)?1:0)}return o}
 function cur(){if(days[now])return blocksOf(days[now]);const last=Object.keys(days).filter(k=>k<now).sort().pop(),b=last?blocksOf(days[last]):{};for(const k in b)b[k]=zeros(b[k].length);return b}
-/* Sleep is always there, pinned last. An activity already named Sleep becomes it. */
-const isS=n=>/^\s*sleep\s*$/i.test(n);
-const slp=()=>items.sleep||Object.values(items).filter(i=>!i.gone&&isS(i.name)).sort((a,b)=>a.order-b.order)[0]||{id:'sleep',name:'Sleep',color:'#7d45e0',order:0};
-const tasks=()=>{const z=slp().id;return Object.values(items).filter(i=>!i.gone&&i.id!==z).sort((a,b)=>a.order-b.order)},live=()=>[...tasks(),slp()],it=id=>items[id]||slp();
+const tasks=()=>Object.values(items).filter(i=>!i.gone).sort((a,b)=>a.order-b.order),live=tasks,it=id=>items[id]||{name:'',color:'#888888'};
+/* once, for data saved while Sleep was built in: it becomes a normal right-justified task, last in the list */
+function freeSleep(){const z=items.sleep||Object.values(items).filter(i=>!i.gone&&/^\s*sleep\s*$/i.test(i.name))[0]||{id:'sleep',name:'Sleep',color:'#7d45e0'};
+ saveItem({...z,end:true,order:Math.max(0,...Object.values(items).filter(i=>i.id!==z.id).map(i=>i.order||0))+1});main={...main,sleepFree:true};delete main.sleepLeft;save('settings/main',main)}
 const used=b=>live().reduce((n,i)=>n+(b[i.id]?.length||0),0);
 const tpls=()=>main.templates||(main.usual?[{id:'usual',name:'Usual day',n:Object.fromEntries(Object.entries(main.usual).map(([k,m])=>[k,Math.round(m/30)]))}]:[]);
 const ok=()=>!dead&&db&&ready.items&&ready.main&&ready.days;
@@ -117,7 +118,7 @@ function setN(b,id,n){const a=b[id]||[];while(a.length<n)a.push(0);while(a.lengt
 const saveMain=t=>{main={...main,templates:t};save('settings/main',main);render()};
 const saveItem=i=>{items[i.id]=i;save('items/'+i.id,i)};
 const freeCol=()=>{const u=live().map(i=>i.color);return AUTO.find(c=>!u.includes(c))||AUTO[u.length%AUTO.length]};
-const addItem=(name,color)=>{const id=uid();saveItem({id,name,color:color||freeCol(),order:Math.max(0,...Object.values(items).map(i=>i.order||0))+1})};
+const addItem=(name,color,end)=>{const id=uid();saveItem({id,name,color:color||freeCol(),end:!!end,order:Math.max(0,...Object.values(items).map(i=>i.order||0))+1})};
 /* tap log: every check and uncheck, kept with its day */
 const taps=()=>Object.values(days).flatMap(d=>d.taps||[]).sort((a,b)=>a.t-b.t);
 const dur=ms=>{const m=Math.max(0,Math.floor(ms/60000));return m<60?m+'m':Math.floor(m/60)+'h '+pad(m%60)+'m'};
@@ -137,23 +138,23 @@ const tickLog=()=>{tickNow();const e=$('since');if(e)e.textContent=since()};
 /* where "now" falls on the strip, counted from when the day started */
 const startMs=()=>days[now]?.t0||new Date(now+'T08:00').getTime();
 const startAt=()=>startMs()?new Date(startMs()).toTimeString().slice(0,5):'';
-function tickNow(){const l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000;const k=main.sleepLeft?$('grid').querySelectorAll('[data-z]').length:0;l.hidden=!ok()||!startMs()||!(n>=0&&n+k<=48);l.style.left=((n+k)/48*100)+'%'}
+function tickNow(){const l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000;l.hidden=!ok()||!startMs()||!(n>=0&&n<=48);l.style.left=(n/48*100)+'%'}
 /* drawing */
 function note(){$('note').innerHTML=dead?esc(dead):Object.keys(failed).length?'Some changes were not saved. <button data-a="retry">Try again</button>':slow&&!ok()?'Still trying to reach your saved data.':temp}
 const same=(t,b)=>live().every(i=>(t.n[i.id]||0)===(b[i.id]?.length||0));
-function render(){if(drag)return;if(window.holding){window.missed=true;return}const f=document.activeElement?.id,b=ok()?cur():{},L=tasks(),z=slp(),tot=used(b);note();
- const seg=(i,done)=>'<i'+(done?' class="done"':'')+' style="--c:'+i.color+'"></i>',bar=[],night=(b[z.id]||[]).map(()=>seg(z,1).replace('<i','<i data-z'));
- if(main.tapOrder){const left={},seq=[];for(const i of L)left[i.id]=(b[i.id]||[]).filter(Boolean).length;
+function render(){if(drag)return;if(window.holding){window.missed=true;return}const f=document.activeElement?.id,b=ok()?cur():{},L=tasks(),tot=used(b);note();
+ const seg=(i,done)=>'<i'+(done?' class="done"':'')+' style="--c:'+i.color+'"></i>',bar=[],pinned=L.filter(i=>i.end).flatMap(i=>(b[i.id]||[]).map(()=>seg(i,1))),F=L.filter(i=>!i.end);
+ if(main.tapOrder){const left={},seq=[];for(const i of F)left[i.id]=(b[i.id]||[]).filter(Boolean).length;
   for(const e of days[now]?.taps||[]){if(e.v)seq.push(e.id);else{const k=seq.lastIndexOf(e.id);if(k>=0)seq.splice(k,1)}}
   const late=[];for(let k=seq.length-1;k>=0;k--)if(left[seq[k]]>0){left[seq[k]]--;late.unshift(seq[k])}
-  for(const i of L)for(let n=left[i.id];n>0;n--)bar.push(seg(i,1));
-  for(const id of late)bar.push(seg(L.find(i=>i.id===id),1))}
- else for(const i of L)for(const v of b[i.id]||[])if(v)bar.push(seg(i,v));
- while(bar.length+night.length<48)bar.push('<i></i>');$('grid').innerHTML=(main.sleepLeft?night.concat(bar):bar.concat(night)).join('')+'<b id="nowline" hidden></b>';tickNow();
+  for(const i of F)for(let n=left[i.id];n>0;n--)bar.push(seg(i,1));
+  for(const id of late)bar.push(seg(F.find(i=>i.id===id),1))}
+ else for(const i of F)for(const v of b[i.id]||[])if(v)bar.push(seg(i,v));
+ while(bar.length+pinned.length<48)bar.push('<i></i>');$('grid').innerHTML=bar.concat(pinned).join('')+'<b id="nowline" hidden></b>';tickNow();
  const T=tpls(),sel=T.find(t=>same(t,b))||T.find(t=>t.id===days[now]?.tpl);
  $('view').innerHTML=!ok()?(dead?'':'<p class="quiet" style="margin-top:16px">Loading</p>'):!L.length?'<div class="hd"><h2>Pick your activities</h2></div><div class="chips">'+START.map((n,i)=>'<button id="c-'+i+'" data-a="pick" data-v="'+i+'" aria-pressed="'+picks.has(i)+'">'+n+'</button>').join('')+'</div><div class="acts"><button class="go" id="b-start" data-a="start"'+(picks.size?'':' disabled')+'>Add these</button><button id="b-add" data-a="item" data-v="">Type my own</button></div>':
  '<div id="list" role="group" aria-label="Activities">'+
- [...L,z].map(i=>{const a=b[i.id]||[],n=a.length,d=a.filter(x=>x).length,e=esc(i.name);return '<div class="row" data-id="'+i.id+'" style="--c:'+i.color+'"><button class="lab" id="n-'+i.id+'" data-a="item" data-v="'+i.id+'" aria-label="Edit '+e+'">'+e+'</button><div class="boxes">'+a.map((_,k)=>'<button id="g-'+i.id+'-'+k+'" data-a="hit" data-v="'+i.id+'" data-k="'+k+'"'+(chosen.has(i.id+':'+k)?' class="sel"':'')+' aria-pressed="'+!!a[k]+'" aria-label="'+e+', half hour '+(k+1)+'"></button>').join('')+'</div>'+(ro?'<div class="ctl"><button class="pm" id="m-'+i.id+'" data-a="less" data-v="'+i.id+'" aria-label="30 minutes less for '+e+'"'+(n?'':' disabled')+'>−</button><b>'+hrs(n)+'</b><button class="pm" id="p-'+i.id+'" data-a="more" data-v="'+i.id+'" aria-label="30 minutes more for '+e+'"'+(tot<48?'':' disabled')+'>+</button>'+(i===z?'':'<button id="rn-'+i.id+'" data-a="rename" data-v="'+i.id+'">Rename</button>')+'<button class="sw" id="cl-'+i.id+'" data-a="color" data-v="'+i.id+'"><i></i>Color</button>'+(i===z?'':'<button class="grip" id="h-'+i.id+'" data-h="'+i.id+'" aria-label="Move '+e+'. Drag, or use the up and down arrow keys"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button>')+'</div>':'')+'</div>'}).join('')+(true?'<div class="free" data-id="free"><span>Unallocated</span><div class="boxes">'+Array.from({length:48-tot},(_,k)=>'<button id="g-free-'+k+'" class="blank'+(chosen.has('free:'+k)?' sel':'')+'" data-a="hit" data-v="free" data-k="'+k+'" aria-label="Unallocated half hour '+(k+1)+'"></button>').join('')+'</div></div>':'')+'<button id="b-add" class="addrow" data-a="item" data-v="" aria-label="Add activity"><i>+</i></button>'+'</div><div class="foot"><button id="b-new" data-a="newday">New day</button></div><div class="foot">'+'<button id="b-ro" data-a="ro" aria-pressed="'+ro+'">'+(ro?'Done':'Edit tasks')+'</button>'+''+(document.fullscreenEnabled?'<button id="b-fs" data-a="fs" aria-label="'+(document.fullscreenElement?'Exit full':'Full')+' screen" style="flex:none;width:44px;padding:0;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+(document.fullscreenElement?'M3.5 3.5L9 9M9 4v5H4M20.5 3.5L15 9M15 4v5h5M20.5 20.5L15 15M15 20v-5h5M3.5 20.5L9 15M9 20v-5H4':'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5')+'"/></svg></button>':'')+'</div><div class="foot tplrow">'+(T.length?'<button id="s-tpl" data-a="tpick" aria-haspopup="dialog"><span>'+(sel?esc(sel.name)+(same(sel,b)?'':' (changed)'):'Templates')+'</span><span aria-hidden="true">▾</span></button>'+(sel?'<button id="b-ed" data-a="tedit" data-v="'+sel.id+'" style="flex:none;padding:0 14px">Edit</button>':''):'')+'<button id="b-tpl" data-a="tnew"'+(tot?'':' disabled')+'>Save template</button>'+'</div>'+(ro?'<label class="start">Day started at<input id="s-start" type="time" value="'+startAt()+'"></label>':'')+(ro?'<div class="foot"><button id="b-look" data-a="look">Boxes start '+(main.drain?'filled':'empty')+'. Switch</button></div>':'')+logView()+(chosen.size?'<div id="selbar"><span>'+chosen.size+' selected. Drag, or tap a task name</span><button data-a="clear">Clear</button></div>':'')+'<a class="back" href="../">Back to the current version</a>';
+ L.map(i=>{const a=b[i.id]||[],n=a.length,d=a.filter(x=>x).length,e=esc(i.name);return '<div class="row" data-id="'+i.id+'" style="--c:'+i.color+'"><button class="lab" id="n-'+i.id+'" data-a="item" data-v="'+i.id+'" aria-label="Edit '+e+'">'+e+'</button><div class="boxes">'+a.map((_,k)=>'<button id="g-'+i.id+'-'+k+'" data-a="hit" data-v="'+i.id+'" data-k="'+k+'"'+(chosen.has(i.id+':'+k)?' class="sel"':'')+' aria-pressed="'+!!a[k]+'" aria-label="'+e+', half hour '+(k+1)+'"></button>').join('')+'</div>'+(ro?'<div class="ctl"><button class="pm" id="m-'+i.id+'" data-a="less" data-v="'+i.id+'" aria-label="30 minutes less for '+e+'"'+(n?'':' disabled')+'>−</button><b>'+hrs(n)+'</b><button class="pm" id="p-'+i.id+'" data-a="more" data-v="'+i.id+'" aria-label="30 minutes more for '+e+'"'+(tot<48?'':' disabled')+'>+</button>'+('<button id="rn-'+i.id+'" data-a="rename" data-v="'+i.id+'">Rename</button>')+'<button class="sw" id="cl-'+i.id+'" data-a="color" data-v="'+i.id+'"><i></i>Color</button>'+('<button class="grip" id="h-'+i.id+'" data-h="'+i.id+'" aria-label="Move '+e+'. Drag, or use the up and down arrow keys"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button>')+'</div>':'')+'</div>'}).join('')+(true?'<div class="free" data-id="free"><span>Unallocated</span><div class="boxes">'+Array.from({length:48-tot},(_,k)=>'<button id="g-free-'+k+'" class="blank'+(chosen.has('free:'+k)?' sel':'')+'" data-a="hit" data-v="free" data-k="'+k+'" aria-label="Unallocated half hour '+(k+1)+'"></button>').join('')+'</div></div>':'')+'<button id="b-add" class="addrow" data-a="item" data-v="" aria-label="Add activity"><i>+</i></button>'+'</div><div class="foot"><button id="b-new" data-a="newday">New day</button></div><div class="foot">'+'<button id="b-ro" data-a="ro" aria-pressed="'+ro+'">'+(ro?'Done':'Edit tasks')+'</button>'+''+(document.fullscreenEnabled?'<button id="b-fs" data-a="fs" aria-label="'+(document.fullscreenElement?'Exit full':'Full')+' screen" style="flex:none;width:44px;padding:0;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+(document.fullscreenElement?'M3.5 3.5L9 9M9 4v5H4M20.5 3.5L15 9M15 4v5h5M20.5 20.5L15 15M15 20v-5h5M3.5 20.5L9 15M9 20v-5H4':'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5')+'"/></svg></button>':'')+'</div><div class="foot tplrow">'+(T.length?'<button id="s-tpl" data-a="tpick" aria-haspopup="dialog"><span>'+(sel?esc(sel.name)+(same(sel,b)?'':' (changed)'):'Templates')+'</span><span aria-hidden="true">▾</span></button>'+(sel?'<button id="b-ed" data-a="tedit" data-v="'+sel.id+'" style="flex:none;padding:0 14px">Edit</button>':''):'')+'<button id="b-tpl" data-a="tnew"'+(tot?'':' disabled')+'>Save template</button>'+'</div>'+(ro?'<label class="start">Day started at<input id="s-start" type="time" value="'+startAt()+'"></label>':'')+(ro?'<div class="foot"><button id="b-look" data-a="look">Boxes start '+(main.drain?'filled':'empty')+'. Switch</button></div>':'')+logView()+(chosen.size?'<div id="selbar"><span>'+chosen.size+' selected. Drag, or tap a task name</span><button data-a="clear">Clear</button></div>':'')+'<a class="back" href="../">Back to the current version</a>';
  document.body.classList.toggle('fill',!main.drain);document.body.classList.toggle('picking',ro||chosen.size>0);
  if(f&&!$('dlg').open)$(f)?.focus({preventScroll:true});fit();keep()}
 /* squares as big as fit without scrolling, never under 30px */
@@ -162,8 +163,8 @@ addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>
 const keep=()=>h?.snapshot?.(()=>({v:2,dl}));
 function sheet(){const g=$('dlg');if(!dl)return g.close();
  if(dl.k==='pick'){g.innerHTML='<h2 id="dlgh" tabindex="-1" autofocus>Load a template</h2><div class="picks">'+tpls().map(t=>'<button type="button" data-a="pickt" data-v="'+t.id+'">'+esc(t.name)+'</button>').join('')+'</div><div class="acts"><button type="button" data-a="close">Cancel</button></div>';if(!g.open)g.showModal();return}const e=dl.id,x='<button type="button" data-a="close">Cancel</button>',hd='<h2 id="dlgh"'+(e&&dl.k!=='amt'&&!g.open?' tabindex="-1" autofocus':'')+'>';
- g.innerHTML='<form id="f">'+(dl.k==='item'?hd+(dl.z?'Sleep':e?'Edit activity':'Add activity')+'</h2>'+(dl.chart?'<div class="cols">'+PAL.map(p=>'<button type="button" id="k-'+p[1].slice(1)+'" aria-label="'+p[0]+'" data-a="col" data-v="'+p[1]+'" aria-pressed="'+(p[1]===dl.color)+'" style="--c:'+p[1]+'"></button>').join('')+'</div><div class="acts"><button type="button" data-a="chart">Back</button></div>':
- '<div class="nrow">'+(dl.z?'<span>Color</span>':'<label>Name<input id="f-name" maxlength="60" required value="'+esc(dl.name)+'"></label>')+'<button type="button" id="f-sw" data-a="chart" aria-label="Color: '+(PAL.find(p=>p[1]===dl.color)?.[0]||'current')+'. Change" style="--c:'+dl.color+'"></button></div><div class="acts"><button class="go">Save</button>'+x+(e&&!dl.z?'<button type="button" data-a="gone">Remove</button>':'')+'</div>'):
+ g.innerHTML='<form id="f">'+(dl.k==='item'?hd+(e?'Edit activity':'Add activity')+'</h2>'+(dl.chart?'<div class="cols">'+PAL.map(p=>'<button type="button" id="k-'+p[1].slice(1)+'" aria-label="'+p[0]+'" data-a="col" data-v="'+p[1]+'" aria-pressed="'+(p[1]===dl.color)+'" style="--c:'+p[1]+'"></button>').join('')+'</div><div class="acts"><button type="button" data-a="chart">Back</button></div>':
+ '<div class="nrow">'+'<label>Name<input id="f-name" maxlength="60" required value="'+esc(dl.name)+'"></label>'+'<button type="button" id="f-sw" data-a="chart" aria-label="Color: '+(PAL.find(p=>p[1]===dl.color)?.[0]||'current')+'. Change" style="--c:'+dl.color+'"></button></div><div class="just" role="group" aria-label="Timeline side">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','Left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','Right']].map(([v,p,t])=>'<button type="button" id="j-'+v+'" data-a="just" data-v="'+v+'" aria-label="'+t+' on timeline" aria-pressed="'+(dl.end===(v==='r'))+'"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="'+p+'"/></svg></button>').join('')+'</div><div class="acts"><button class="go">Save</button>'+x+(e?'<button type="button" data-a="gone">Remove</button>':'')+'</div>'):
  dl.k==='amt'?'<h2 id="dlgh">'+esc(it(e).name)+'</h2><label>Hours<input id="f-amt" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="'+esc(dl.amt)+'"></label><div class="acts"><button class="go">Save</button>'+x+'</div>':
  hd+(e?'Edit template':'Save as template')+'</h2><label>Template name<input id="f-name" maxlength="40" required value="'+esc(dl.name)+'" placeholder="Workday"></label><div class="acts"><button class="go">Save</button>'+x+(e?(same(tpls().find(t=>t.id===e),cur())?'':'<button type="button" data-a="tupd" data-v="'+e+'">Replace with this day</button>')+'<button type="button" data-a="tdel">Delete</button>':'')+'</div>')+'</form>';
  if(!g.open)g.showModal()}
@@ -180,10 +181,10 @@ const act={
  pick:v=>{v=+v;picks.has(v)?picks.delete(v):picks.add(v);render()},start:()=>{[...picks].sort((a,b)=>a-b).forEach(i=>addItem(START[i]));picks.clear();render()},
  ro:()=>{ro=!ro;chosen.clear();render()},left:v=>{saveItem({...items[v],right:false});render()},right:v=>{saveItem({...items[v],right:true});render()},
  fs:()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>toast('Full screen is blocked here. Try it in Chrome')),
- item:v=>{const i=v?it(v):null;dl={k:'item',id:v,z:v===slp().id,name:i?.name||'',color:i?.color||freeCol()};sheet()},col:v=>{dl.color=v;dl.chart=false;sheet();$('f-sw').focus()},chart:()=>{dl.chart=!dl.chart;sheet()},color:v=>{act.item(v);dl.chart=true;sheet()},
+ item:v=>{const i=v?it(v):null;dl={k:'item',id:v,end:!!i?.end,name:i?.name||'',color:i?.color||freeCol()};sheet()},col:v=>{dl.color=v;dl.chart=false;sheet();$('f-sw').focus()},just:v=>{dl.end=v==='r';sheet();$('j-'+v).focus()},chart:()=>{dl.chart=!dl.chart;sheet()},color:v=>{act.item(v);dl.chart=true;sheet()},
  gone:()=>{const i=items[dl.id];dl=null;sheet();saveItem({...i,gone:true});render();toast('Removed '+i.name,()=>{saveItem({...i,gone:false});render()})},
  load:v=>{const t=tpls().find(t=>t.id===v),old=cur(),was=days[now]?.tpl||'',b={};for(const i of live())if(t.n[i.id]){const d=(old[i.id]||[]).filter(x=>x).length;b[i.id]=zeros(t.n[i.id]).map((_,k)=>k<d?1:0)}
-  const z=slp().id;if(!t.n[z]&&old[z])b[z]=old[z].slice(0,Math.max(0,48-used(b)));put(b,v);toast('Using '+t.name,()=>put(old,was))},
+  put(b,v);toast('Using '+t.name,()=>put(old,was))},
  tnew:()=>{dl={k:'tpl',id:'',name:''};sheet()},tedit:v=>{dl={k:'tpl',id:v,name:tpls().find(t=>t.id===v).name};sheet()},
  tupd:v=>{const old=tpls();dl=null;sheet();saveMain(old.map(t=>t.id===v?{...t,n:counts(cur())}:t));toast('Template updated',()=>saveMain(old))},
  tdel:()=>{const old=tpls(),v=dl.id;dl=null;sheet();saveMain(old.filter(t=>t.id!==v));toast('Template deleted',()=>saveMain(old))},
@@ -200,7 +201,7 @@ $('dlg').addEventListener('input',e=>{if(!dl)return;if(e.target.id==='f-name')dl
 $('dlg').addEventListener('submit',e=>{e.preventDefault();if(!dl||!ok())return;const d=dl,name=(d.name||'').trim();
  if(d.k==='amt'){const b=cur(),room=48-used(b)+(b[d.id]?.length||0),n=Math.max(0,Math.round((+d.amt||0)*2));setN(b,d.id,Math.min(n,room));put(b);if(n>room)toast('Only '+hrs(room)+' fit in the day')}
  else if(!name)return;
- else if(d.k==='item'){if(!d.z&&isS(name)){dl=null;sheet();return toast('Sleep is already at the end of your list')}d.id?saveItem({...it(d.id),name,color:d.color}):addItem(name,d.color)}
+ else if(d.k==='item'){d.id?saveItem({...it(d.id),name,color:d.color,end:d.end}):addItem(name,d.color,d.end)}
  else if(d.id)saveMain(tpls().map(t=>t.id===d.id?{...t,name}:t));
  else{const id=uid();saveMain([...tpls(),{id,name,n:counts(cur())}]);put(cur(),id)}
  dl=null;sheet();render()});
@@ -229,7 +230,7 @@ document.addEventListener('pointermove',e=>{if(!mv||e.pointerId!==mv.p)return;mv
  mv.ghost.style.left=e.clientX+'px';mv.ghost.style.top=e.clientY+'px';peek(under(e)||null)});
 document.addEventListener('pointerup',e=>{if(!mv||e.pointerId!==mv.p)return;const dragged=!!mv.ghost,r=dragged&&under(e);endMove();if(!dragged)return;skip=true;r?moveSel(r.dataset.id):render()});
 document.addEventListener('pointercancel',e=>{if(mv&&e.pointerId===mv.p){endMove();render()}});
-const movable=o=>!!o&&o.classList.contains('row')&&o.dataset.id!==slp().id;
+const movable=o=>!!o&&o.classList.contains('row')&&true;
 let lift=null;
 function unlift(){if(lift){clearTimeout(lift.t);lift=null}if(window.holding){window.holding=false;if(window.missed){window.missed=false;setTimeout(render,80)}}}
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('.lab');if(!t||lift||drag||chosen.size||e.button||!ok()||!movable(t.parentNode))return;skip=false;
@@ -239,7 +240,7 @@ for(const n of['pointerup','pointercancel'])document.addEventListener(n,unlift);
 document.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.lab'))e.preventDefault()});
 $('grid').addEventListener('click',e=>{if(!ok())return;
- if(e.target.closest('[data-z]')){main={...main,sleepLeft:!main.sleepLeft};save('settings/main',main);render();return toast(main.sleepLeft?'Sleep on the left':'Sleep on the right')}main={...main,tapOrder:!main.tapOrder};save('settings/main',main);render();toast(main.tapOrder?'Top bar: order you tapped':'Top bar: list order')});
+main={...main,tapOrder:!main.tapOrder};save('settings/main',main);render();toast(main.tapOrder?'Top bar: order you tapped':'Top bar: list order')});
 function slot(el,dy){let d=$('slot');if(!d){d=document.createElement('div');d.id='slot';document.body.appendChild(d)}const r=el.getBoundingClientRect();
  d.style.cssText='left:'+(r.left+scrollX)+'px;top:'+(r.top-dy+scrollY)+'px;width:'+r.width+'px;height:'+r.height+'px';d.style.borderRadius=getComputedStyle(el).borderRadius}
 function seed(){const b={};[['Eat',4,'#ff8a3d'],['Work',16,'#5b8cff'],['Drive',2,'#ffdc1f'],['Chores',4,'#3ddc84'],['Free time',4,'#f45ee0'],['Gym',2,'#ff5252'],['Sleep',16,'#85868c']].forEach(([name,n,color],k)=>{const id=name==='Sleep'?'sleep':uid();saveItem({id,name,color,order:k+1});b[id]=zeros(n)});put(b)}
@@ -267,7 +268,7 @@ const tick=()=>{const t=today();if(t!==now){now=t;render()}};
 addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(pend).forEach(pump);else{tick();tickLog()}});
 async function boot(d){h=self.claude?.hot;render();setInterval(tick,60000);setInterval(tickLog,10000);setTimeout(()=>{slow=1;note()},10000);
  db=self.claude?.use?await claude.use('db').catch(()=>null):localDb();if(!db){dead='Saved data is not available here. Sign in to Claude and open this page again.';return render()}
- let back=d?.v===2?d.dl:null;const got=()=>{if(ok()&&!Object.keys(items).length)seed();render();if(back&&ok()){dl=back;back=null;if(!dl.id||items[dl.id]||dl.k==='tpl')sheet();else dl=null}};
+ let back=d?.v===2?d.dl:null;const got=()=>{if(ok()&&!Object.keys(items).length)seed();if(ok()&&!main.sleepFree)freeSleep();render();if(back&&ok()){dl=back;back=null;if(!dl.id||items[dl.id]||dl.k==='tpl')sheet();else dl=null}};
  const list=(q,name,o,f)=>{const seen={};for(const s of q.docs){seen[s.id]=1;if(!lock(name+'/'+s.id))o[s.id]=f(s)}if(!q.metadata.fromCache){for(const k in o)if(!seen[k]&&!lock(name+'/'+k))delete o[k];ready[name]=1}got()};
  db.collection('items').onSnapshot(q=>list(q,'items',items,s=>({...s.data(),id:s.id})),die);
  db.collection('days').where('date','>=',today(60)).onSnapshot(q=>list(q,'days',days,s=>copy(s.data())),die);
