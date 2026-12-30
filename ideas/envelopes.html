@@ -1,0 +1,12 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><title>Envelopes</title><link rel="stylesheet" href="core.css">
+<style>
+h3{font-size:13px;color:var(--soft);text-transform:uppercase;letter-spacing:.08em;margin:8px 4px 6px}
+.env{position:relative;display:flex;align-items:center;gap:12px;background:var(--pan);border-radius:16px;padding:6px 8px 11px 14px;margin-bottom:6px;overflow:hidden}
+.env .n{flex:1;font-weight:600}.env .n small{display:block;color:var(--soft);font-weight:400}.env .l{font-size:22px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.env .l small{display:block;font-size:11px;font-weight:400;color:var(--soft)}
+.env.over .l,.env.over .l small{color:var(--bad)}.env.met{opacity:.55}.track{position:absolute;left:0;right:0;bottom:0;height:6px;background:var(--key)}.track i{display:block;height:100%}.env button{width:48px;height:44px;padding:0;font-size:13px;font-weight:700}</style></head><body><header><h1>Envelopes</h1><button onclick="editPlan()">Plan</button></header><div id="check" class="check" aria-live="polite"></div><main id="app"></main><a class="back" href="./">All three ideas</a><script src="core.js"></script><script>
+function head(){const v=verdict();$('check').className='check'+(v.ok?'':' bad');$('check').innerHTML='<small>'+v.head+'</small>'+v.text}
+
+function card(t){const l=left(t),p=t.min?Math.min(1,spent(t.id)/t.min):1,over=t.type==="limit"&&l<0,met=t.type==="goal"&&l<=0;
+ return `<div class="env${over?" over":""}${met?" met":""}"><div class="n">${esc(t.name)}<small>${hm(spent(t.id))} of ${hm(t.min)}</small></div><div class="l">${met?"✓":hm(l)}<small>${over?"over":met?"done":t.type==="goal"?"to go":"left"}</small></div><button aria-label="Add 30 minutes to ${esc(t.name)}" onclick="log(&quot;${t.id}&quot;,30)">+30m</button><div class="track"><i style="width:${p*100}%;background:${over?"var(--bad)":t.color}"></i></div></div>`}
+function draw(){head();$("app").innerHTML=[["goal","Make time for"],["limit","Keep under"]].map(([k,h])=>"<h3>"+h+"</h3>"+S.plan.filter(t=>t.type===k).map(card).join("")).join("")}
+boot();</script></body></html>

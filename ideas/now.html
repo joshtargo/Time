@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><title>Now</title><link rel="stylesheet" href="core.css">
+<style>
+.now{border-radius:22px;padding:16px 18px;text-align:center;background:var(--pan);border:3px solid var(--c,#333)}.now b{display:block;font-size:64px;line-height:1.1;font-variant-numeric:tabular-nums}.now span{color:var(--soft)}.now.over{background:#4a1518;border-color:var(--bad)}.now button{margin-top:12px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}.tile{height:72px;text-align:left;background:var(--pan);border-left:6px solid var(--c);font-weight:600}.tile small{display:block;font-weight:400;color:var(--soft)}.tile[aria-pressed=true]{background:var(--c);color:#111}.tile[aria-pressed=true] small{color:#111}.tile.over small{color:var(--bad)}</style></head><body><header><h1>Now</h1><button onclick="editPlan()">Plan</button></header><div id="check" class="check" aria-live="polite"></div><main id="app"></main><a class="back" href="./">All three ideas</a><script src="core.js"></script><script>
+function head(){const v=verdict();$('check').className='check'+(v.ok?'':' bad');$('check').innerHTML='<small>'+v.head+'</small>'+v.text}
+
+let warned="";
+function go(id){const was=S.run&&S.run.id;stop();if(was!==id)S.run={id,since:Date.now()};save();navigator.vibrate&&navigator.vibrate(20);draw()}
+function draw(){head();const r=S.run&&task(S.run.id),l=r?left(r):0,over=r&&l<0;
+ if(over&&warned!==r.id){warned=r.id;navigator.vibrate&&navigator.vibrate([200,100,200])}
+ const top=r?`<div class="now${over&&r.type==="limit"?" over":""}" style="--c:${r.color}"><span>${esc(r.name)}</span><b>${hm(l)}</b><span>${over?(r.type==="limit"?"over your limit":"past your goal"):(r.type==="goal"?"to go":"left")}</span><br><button onclick="go(&quot;${r.id}&quot;)">Pause</button></div>`:`<div class="now"><span>What are you doing now?</span><b>–</b><span>Tap a task. Tap another when you switch.</span></div>`;
+ $("app").innerHTML=top+`<div class="tiles">`+S.plan.map(t=>{const x=left(t),o=x<0&&t.type==="limit";return `<button class="tile${o?" over":""}" style="--c:${t.color}" aria-pressed="${!!(r&&r.id===t.id)}" onclick="go(&quot;${t.id}&quot;)">${esc(t.name)}<small>${x<=0&&t.type==="goal"?"✓ done":hm(x)+(x<0?" over":" left")}</small></button>`}).join("")+`</div>`}
+boot();</script></body></html>

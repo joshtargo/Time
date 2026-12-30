@@ -1,0 +1,19 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><title>Dial</title><link rel="stylesheet" href="core.css">
+<style>
+svg{display:block;width:100%;max-width:340px;margin:auto}svg path{cursor:pointer}.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.chips button{border:2px solid var(--c);background:var(--pan)}.chips button[aria-pressed=true]{background:var(--c);color:#111;font-weight:700}
+.acts{display:flex;gap:10px;margin-top:14px}.acts button{flex:1;min-height:58px;font-weight:700}.acts .add{flex:3;background:var(--ink);color:#111}</style></head><body><header><h1>Dial</h1><button onclick="editPlan()">Plan</button></header><div id="check" class="check" aria-live="polite"></div><main id="app"></main><a class="back" href="./">All three ideas</a><script src="core.js"></script><script>
+function head(){const v=verdict();$('check').className='check'+(v.ok?'':' bad');$('check').innerHTML='<small>'+v.head+'</small>'+v.text}
+
+let pick="";
+const pt=(f,r)=>{const a=f*2*Math.PI-Math.PI/2;return (180+r*Math.cos(a)).toFixed(2)+" "+(180+r*Math.sin(a)).toFixed(2)};
+function arc(a,b,r0,r1){b=Math.min(b,a+.9999);const big=b-a>.5?1:0;return `M${pt(a,r1)}A${r1} ${r1} 0 ${big} 1 ${pt(b,r1)}L${pt(b,r0)}A${r0} ${r0} 0 ${big} 0 ${pt(a,r0)}Z`}
+function choose(id){pick=id;draw()}
+function draw(){head();if(!task(pick))pick=S.plan[0]?.id;const tot=Math.max(1440,S.sleep+S.plan.reduce((n,t)=>n+t.min,0));let at=0,g="";
+ for(const t of S.plan){const f=t.min/tot,done=t.min?Math.min(1,spent(t.id)/t.min):0,sel=t.id===pick,over=left(t)<0&&t.type==="limit";
+  if(f>0){g+=`<path d="${arc(at+.003,at+f-.003,112,sel?168:158)}" fill="${t.color}" opacity=".28" onclick="choose(&quot;${t.id}&quot;)"/>`;
+  if(done>0)g+=`<path d="${arc(at+.003,at+.003+(f-.006)*done,112,sel?168:158)}" fill="${over?"var(--bad)":t.color}" onclick="choose(&quot;${t.id}&quot;)"/>`}at+=f}
+ g+=`<path d="${arc(at+.003,at+S.sleep/tot-.003,112,158)}" fill="#8b8d98" opacity=".3"/>`;
+ const n=(Date.now()-wakeMs())/6e4/1440;if(n>=0&&n<=1)g+=`<line x1="${pt(n,100).split(" ")[0]}" y1="${pt(n,100).split(" ")[1]}" x2="${pt(n,174).split(" ")[0]}" y2="${pt(n,174).split(" ")[1]}" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
+ const t=task(pick);if(t){const l=left(t);g+=`<g fill="#f4f4f6" text-anchor="middle"><text x="180" y="150" font-size="17">${esc(t.name)}</text><text x="180" y="196" font-size="40" font-weight="700" fill="${l<0&&t.type==="limit"?"#ff6b6b":"#f4f4f6"}">${hm(l)}</text><text x="180" y="222" font-size="14" fill="#9a9aa5">${l<0?"over":t.type==="goal"?"to go":"left"}</text></g>`}
+ $("app").innerHTML=`<svg viewBox="0 0 360 360" role="img" aria-label="Your day as a ring">${g}</svg><div class="chips">`+S.plan.map(t=>`<button style="--c:${t.color}" aria-pressed="${t.id===pick}" onclick="choose(&quot;${t.id}&quot;)">${esc(t.name)}</button>`).join("")+`</div>`+(t?`<div class="acts"><button onclick="log(pick,-30)">−30m</button><button class="add" onclick="log(pick,30)">+30m ${esc(t.name)}</button></div>`:"")}
+boot();</script></body></html>
