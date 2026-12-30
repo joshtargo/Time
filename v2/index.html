@@ -194,8 +194,10 @@ document.addEventListener('click',e=>{if(skip){skip=false;e.stopPropagation();re
 /* long press a box to start selecting */
 let hold=null;
 function unhold(){if(!hold)return;clearTimeout(hold.t);const done=hold.done;hold=null;if(done)render()}
-document.addEventListener('pointerdown',e=>{const t=e.target.closest('.boxes button[data-a=hit]');if(!t||hold||ro||chosen.size||e.button||!ok())return;
- hold={p:e.pointerId,x:e.clientX,y:e.clientY,t:setTimeout(()=>{hold.done=skip=true;chosen.add(t.dataset.v+':'+t.dataset.k);t.classList.add('sel');navigator.vibrate?.(20)},450)}});
+document.addEventListener('pointerdown',e=>{const t=e.target.closest('.boxes button[data-a=hit]');if(!t||hold||t.classList.contains('sel')||e.button||!ok())return;
+ hold={p:e.pointerId,x:e.clientX,y:e.clientY,t:setTimeout(()=>{hold.done=skip=true;chosen.add(t.dataset.v+':'+t.dataset.k);t.classList.add('sel');navigator.vibrate?.(20);mv={p:hold.p,x:hold.x,y:hold.y}},450)}});
+/* after the buzz the finger drags the box; it must not scroll the page instead */
+document.addEventListener('touchmove',e=>{if(hold?.done||mv?.ghost)e.preventDefault()},{passive:false});
 document.addEventListener('pointermove',e=>{if(hold&&!hold.done&&e.pointerId===hold.p&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10)unhold()});
 for(const n of['pointerup','pointercancel'])document.addEventListener(n,e=>{if(hold&&e.pointerId===hold.p)unhold()});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.boxes'))e.preventDefault()});
