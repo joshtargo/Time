@@ -21,6 +21,9 @@ function verdict(){const awake=Math.max(0,(bedMs()-Math.max(Date.now(),wakeMs())
  if(owed<1)return{ok:true,head,text:'Everything you meant to do is done.'};
  if(owed>awake)return{ok:false,head,text:hm(owed-awake)+' of your must-dos no longer fits.'};
  return{ok:true,head,text:hm(owed)+' of must-dos left, '+hm(awake-owed)+' spare.'}}
+/* the whole 24 hours as one bar: width is budget, solid part is used */
+function daybar(){const tot=Math.max(1440,S.sleep+S.plan.reduce((n,t)=>n+t.min,0));
+ return '<div class="day" role="img" aria-label="How the 24 hours are budgeted">'+S.plan.map(t=>'<i style="width:'+t.min/tot*100+'%;--c:'+t.color+'"><b style="width:'+(t.min?Math.min(1,spent(t.id)/t.min)*100:0)+'%"></b></i>').join('')+'<i style="width:'+S.sleep/tot*100+'%;--c:#8b8d98"></i></div>'}
 function log(id,min){if(min<0&&spent(id)<1)return;S.log.push({id,min:Math.max(min,-spent(id)),t:Date.now()});save();draw();toast((min>0?'+':'−')+hm(min)+' '+task(id).name,()=>{S.log.pop();save();draw()})}
 function stop(){if(!S.run)return;const m=running(S.run.id);if(m>=.5)S.log.push({id:S.run.id,min:m,t:Date.now()});S.run=null;save()}
 let tt;
@@ -30,8 +33,8 @@ function toast(msg,undo){let d=$('toast');if(!d){d=document.createElement('div')
 function editPlan(){let g=$('plan');if(!g){g=document.createElement('dialog');g.id='plan';document.body.appendChild(g);g.addEventListener('close',draw)}
  const paint=()=>{const tot=S.sleep+S.plan.reduce((n,t)=>n+t.min,0);
   const step=(id,v)=>'<span class="st"><button data-m="'+id+'" aria-label="Less">−</button><b>'+hm(v)+'</b><button data-p="'+id+'" aria-label="More">+</button></span>';
-  g.innerHTML='<h2>Daily plan</h2><p class="'+(tot>1440?'bad':'')+'">'+(tot>1440?hm(tot-1440)+' more than a day holds':tot<1440?hm(1440-tot)+' unplanned':'All 24 hours planned')+'</p>'+
-  S.plan.map(t=>'<div class="pr"><i style="background:'+t.color+'"></i><input data-n="'+t.id+'" value="'+esc(t.name)+'" aria-label="Name">'+step(t.id,t.min)+'<button class="ty" data-y="'+t.id+'">'+(t.type==='goal'?'At least':'At most')+'</button><button data-x="'+t.id+'" aria-label="Remove">✕</button></div>').join('')+
+  g.innerHTML='<h2>Daily plan</h2><p class="'+(tot>1440?'bad':'')+'">'+(tot>1440?hm(tot-1440)+' more than a day holds':tot<1440?hm(1440-tot)+' unplanned':'All 24 hours planned')+'</p>'+daybar()+
+  S.plan.map(t=>'<div class="pr"><i style="background:'+t.color+'"></i><input data-n="'+t.id+'" value="'+esc(t.name)+'" aria-label="Name">'+step(t.id,t.min)+'<button class="ty" data-y="'+t.id+'">'+(t.type==='goal'?'Min':'Max')+'</button><button data-x="'+t.id+'" aria-label="Remove">✕</button></div>').join('')+
   '<div class="pr"><i style="background:#8b8d98"></i><span class="nm">Sleep</span>'+step('sleep',S.sleep)+'</div><div class="pr"><span class="nm">Wake time</span><input id="wk" type="time" value="'+S.wake+'"></div><div class="pa"><button data-add="1">Add task</button><button data-reset="1">Reset all</button><button class="done" data-done="1">Done</button></div>'};
  g.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   const bump=(id,by)=>{if(id==='sleep')S.sleep=Math.min(960,Math.max(0,S.sleep+by));else{const t=task(id);t.min=Math.max(0,t.min+by)}};
