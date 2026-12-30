@@ -52,7 +52,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}h
 .free{background:var(--pan);min-height:40px}.free span{align-self:stretch;display:flex;align-items:center;padding:0 0 0 8px;border-left:2px solid #fff;color:var(--ink)}.boxes .blank{height:auto!important;aspect-ratio:1!important;border:1.5px dashed #fff}
 .tplrow #s-tpl{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--pan);text-align:start;font-weight:500;padding:0 12px}#s-tpl span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.picks{display:grid;gap:6px}.picks button{text-align:start}
 .row .lab{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.row.drag.drag{box-shadow:0 0 0 1px #fff9,0 0 16px 4px #fff7}.row.drag::after{content:'';position:absolute;inset:0;border:2px dashed #fff;border-radius:inherit;transform:translateY(calc(-1 * var(--dy,0px)));pointer-events:none;z-index:-1}
+.row.drag.drag{box-shadow:0 0 0 1px #fff9,0 0 16px 4px #fff7}.row.drag.drag{background:var(--pan)}#slot{position:absolute;border:2px dashed #fff;border-radius:6px;pointer-events:none;z-index:1}
 .stepper{display:flex;align-items:center;justify-content:center;gap:16px;margin:12px 0}.stepper button{width:56px;font-size:24px}.stepper b{min-width:56px;text-align:center;font-size:20px}
 .back{display:block;margin-top:12px;text-align:center;color:var(--soft);font-size:14px}
 </style>
@@ -233,13 +233,15 @@ const movable=o=>!!o&&o.classList.contains('row')&&o.dataset.id!==slp().id;
 let lift=null;
 function unlift(){if(lift){clearTimeout(lift.t);lift=null}if(window.holding){window.holding=false;if(window.missed){window.missed=false;setTimeout(render,80)}}}
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('.lab');if(!t||lift||drag||chosen.size||e.button||!ok()||!movable(t.parentNode))return;skip=false;
- window.holding=true;lift={p:e.pointerId,x:e.clientX,y:e.clientY,py:e.pageY,t:setTimeout(()=>{const el=t.parentNode;drag={el,y:lift.py,p:lift.p};el.classList.add('drag');skip=true;navigator.vibrate?.(20);lift=null},450)}});
+ window.holding=true;lift={p:e.pointerId,x:e.clientX,y:e.clientY,py:e.pageY,t:setTimeout(()=>{const el=t.parentNode;drag={el,y:lift.py,p:lift.p};el.classList.add('drag');slot(el,0);skip=true;navigator.vibrate?.(20);lift=null},450)}});
 document.addEventListener('pointermove',e=>{if(lift&&e.pointerId===lift.p&&Math.hypot(e.clientX-lift.x,e.clientY-lift.y)>10)unlift()});
 for(const n of['pointerup','pointercancel'])document.addEventListener(n,unlift);
 document.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.lab'))e.preventDefault()});
 $('grid').addEventListener('click',e=>{if(!ok())return;
  if(e.target.closest('[data-z]')){main={...main,sleepLeft:!main.sleepLeft};save('settings/main',main);render();return toast(main.sleepLeft?'Sleep on the left':'Sleep on the right')}main={...main,tapOrder:!main.tapOrder};save('settings/main',main);render();toast(main.tapOrder?'Top bar: order you tapped':'Top bar: list order')});
+function slot(el,dy){let d=$('slot');if(!d){d=document.createElement('div');d.id='slot';document.body.appendChild(d)}const r=el.getBoundingClientRect();
+ d.style.cssText='left:'+(r.left+scrollX)+'px;top:'+(r.top-dy+scrollY)+'px;width:'+r.width+'px;height:'+r.height+'px';d.style.borderRadius=getComputedStyle(el).borderRadius}
 /* reordering: neighbours move around the dragged row, so the finger never loses it */
 function reorder(ids){ids.forEach((id,k)=>{if(items[id].order!==k+1)saveItem({...items[id],order:k+1})})}
 document.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-h]');if(!g||drag||e.button)return;const el=g.closest('.row');drag={el,y:e.pageY,p:e.pointerId};el.classList.add('drag')});
@@ -247,8 +249,8 @@ document.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.p)retur
  if(e.clientY<60)scrollBy(0,-12);else if(e.clientY>innerHeight-60)scrollBy(0,12);
  for(let o;movable(o=el.nextElementSibling)&&e.pageY-drag.y>o.offsetHeight/2;)mv(o,true);
  for(let o;movable(o=el.previousElementSibling)&&drag.y-e.pageY>o.offsetHeight/2;)mv(o,false);
- el.style.transform='translateY('+(e.pageY-drag.y)+'px)';el.style.setProperty('--dy',(e.pageY-drag.y)+'px')});
-const drop=e=>{if(!drag||e.pointerId!==drag.p)return;const ids=[...drag.el.parentNode.querySelectorAll('.row')].filter(movable).map(x=>x.dataset.id);drag=null;reorder(ids);render()};
+ el.style.transform='translateY('+(e.pageY-drag.y)+'px)';slot(el,e.pageY-drag.y)});
+const drop=e=>{if(!drag||e.pointerId!==drag.p)return;const ids=[...drag.el.parentNode.querySelectorAll('.row')].filter(movable).map(x=>x.dataset.id);drag=null;$('slot')?.remove();reorder(ids);render()};
 document.addEventListener('pointerup',drop);document.addEventListener('pointercancel',drop);
 document.addEventListener('keydown',e=>{const id=e.target.dataset?.h,d={ArrowUp:-1,ArrowDown:1}[e.key];if(!id||!d)return;e.preventDefault();const a=tasks().map(i=>i.id),k=a.indexOf(id);if(!a[k+d])return;[a[k],a[k+d]]=[a[k+d],a[k]];reorder(a);render()});
 /* outside Claude (a downloaded or self-hosted copy): keep everything in this browser instead */
