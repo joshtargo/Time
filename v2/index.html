@@ -137,7 +137,7 @@ const tickLog=()=>{tickNow();const e=$('since');if(e)e.textContent=since()};
 /* where "now" falls on the strip, counted from when the day started */
 const startMs=()=>days[now]?.t0||new Date(now+'T08:00').getTime();
 const startAt=()=>startMs()?new Date(startMs()).toTimeString().slice(0,5):'';
-function tickNow(){const l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000;l.hidden=!ok()||!startMs()||!(n>=0&&n<=48);l.style.left=(n/48*100)+'%'}
+function tickNow(){const l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000;const k=main.sleepLeft?$('grid').querySelectorAll('[data-z]').length:0;l.hidden=!ok()||!startMs()||!(n>=0&&n+k<=48);l.style.left=((n+k)/48*100)+'%'}
 /* drawing */
 function note(){$('note').innerHTML=dead?esc(dead):Object.keys(failed).length?'Some changes were not saved. <button data-a="retry">Try again</button>':slow&&!ok()?'Still trying to reach your saved data.':temp}
 const same=(t,b)=>live().every(i=>(t.n[i.id]||0)===(b[i.id]?.length||0));
