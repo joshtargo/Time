@@ -142,7 +142,12 @@ function note(){$('note').innerHTML=dead?esc(dead):Object.keys(failed).length?'S
 const same=(t,b)=>live().every(i=>(t.n[i.id]||0)===(b[i.id]?.length||0));
 function render(){if(drag)return;const f=document.activeElement?.id,b=ok()?cur():{},L=tasks(),z=slp(),tot=used(b);note();
  const seg=(i,done)=>'<i'+(done?' class="done"':'')+' style="--c:'+i.color+'"></i>',bar=[],night=(b[z.id]||[]).map(()=>seg(z,1));
- for(const i of L)for(const v of b[i.id]||[])if(v)bar.push(seg(i,v));
+ if(main.tapOrder){const left={},seq=[];for(const i of L)left[i.id]=(b[i.id]||[]).filter(Boolean).length;
+  for(const e of days[now]?.taps||[]){if(e.v)seq.push(e.id);else{const k=seq.lastIndexOf(e.id);if(k>=0)seq.splice(k,1)}}
+  const late=[];for(let k=seq.length-1;k>=0;k--)if(left[seq[k]]>0){left[seq[k]]--;late.unshift(seq[k])}
+  for(const i of L)for(let n=left[i.id];n>0;n--)bar.push(seg(i,1));
+  for(const id of late)bar.push(seg(L.find(i=>i.id===id),1))}
+ else for(const i of L)for(const v of b[i.id]||[])if(v)bar.push(seg(i,v));
  while(bar.length+night.length<48)bar.push('<i></i>');$('grid').innerHTML=bar.concat(night).join('')+'<b id="nowline" hidden></b>';tickNow();
  const T=tpls(),sel=T.find(t=>same(t,b))||T.find(t=>t.id===days[now]?.tpl);
  $('view').innerHTML=!ok()?(dead?'':'<p class="quiet" style="margin-top:16px">Loading</p>'):!L.length?'<div class="hd"><h2>Pick your activities</h2></div><div class="chips">'+START.map((n,i)=>'<button id="c-'+i+'" data-a="pick" data-v="'+i+'" aria-pressed="'+picks.has(i)+'">'+n+'</button>').join('')+'</div><div class="acts"><button class="go" id="b-start" data-a="start"'+(picks.size?'':' disabled')+'>Add these</button><button id="b-add" data-a="item" data-v="">Type my own</button></div>':
@@ -232,6 +237,7 @@ document.addEventListener('pointermove',e=>{if(lift&&e.pointerId===lift.p&&Math.
 for(const n of['pointerup','pointercancel'])document.addEventListener(n,unlift);
 document.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.lab'))e.preventDefault()});
+$('grid').addEventListener('click',()=>{if(!ok())return;main={...main,tapOrder:!main.tapOrder};save('settings/main',main);render();toast(main.tapOrder?'Top bar: order you tapped':'Top bar: list order')});
 /* reordering: neighbours move around the dragged row, so the finger never loses it */
 function reorder(ids){ids.forEach((id,k)=>{if(items[id].order!==k+1)saveItem({...items[id],order:k+1})})}
 document.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-h]');if(!g||drag||e.button)return;const el=g.closest('.row');drag={el,y:e.pageY,p:e.pointerId};el.classList.add('drag')});
