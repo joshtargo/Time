@@ -128,7 +128,7 @@ function logView(){const all=taps(),mine=new Set((days[now]?.taps||[]).map(e=>e.
  return '<button id="b-log" class="logh" data-a="log" aria-expanded="'+logOpen+'"><span>'+(logOpen?'▾':'▸')+' Log</span><span id="since">'+since()+'</span></button>'+(logOpen?'<ul id="logl">'+(rows.length?rows.map(e=>{const i=it(e.id);return '<li><time>'+new Date(e.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'</time><i style="--c:'+i.color+'"></i><span>'+esc(i.name)+(e.v?' checked':' unchecked')+'</span><em>'+(e.gap?'+'+e.gap:'')+'</em></li>'}).join(''):'<li>No taps yet today</li>')+'</ul>':'')}
 const tickLog=()=>{tickNow();const e=$('since');if(e)e.textContent=since()};
 /* where "now" falls on the strip, counted from when the day started */
-const startMs=()=>days[now]?.t0||0;
+const startMs=()=>days[now]?.t0||new Date(now+'T08:00').getTime();
 const startAt=()=>startMs()?new Date(startMs()).toTimeString().slice(0,5):'';
 function tickNow(){const l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000;l.hidden=!ok()||!startMs()||!(n>=0&&n<=48);l.style.left=(n/48*100)+'%'}
 /* drawing */
