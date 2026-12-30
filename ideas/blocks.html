@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><title>Blocks</title><link rel="stylesheet" href="core.css">
+<style>
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{position:relative;background:var(--pan);border-radius:16px;border:3px solid var(--c)}
+.tile .hit{display:flex;flex-direction:column;justify-content:space-between;gap:4px;width:100%;height:150px;padding:8px 10px;background:none;text-align:left}
+.tile b{font-size:19px;white-space:nowrap;overflow:hidden}.big{white-space:nowrap;font-size:32px;font-weight:800;line-height:1;color:var(--c)}.big small{font-size:15px;color:#c9c9d1;font-weight:400;margin-left:6px}
+.pips{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}.pips i{aspect-ratio:1;border-radius:3px;border:2px solid var(--c)}.pips i.on{background:var(--c)}.pips i.x{border-color:var(--bad);background:var(--bad)}
+.minus{position:absolute;right:5px;top:44px;width:44px;padding:0;font-size:22px}
+</style></head><body><header><h1>Blocks</h1><button onclick="editPlan()">Plan</button></header><div id="check" class="check" aria-live="polite"></div><main id="app"></main><a class="back" href="./">Both ideas</a><script src="core.js"></script><script>
+function head(){const v=verdict();$('check').className='check'+(v.ok?'':' bad');$('check').innerHTML='<small>'+v.head+'</small>'+v.text}
+const blocks=m=>Math.round(m/30);
+
+function draw(){head();$("app").innerHTML=daybar()+'<div class="grid">'+S.plan.map(t=>{const n=blocks(t.min),d=blocks(spent(t.id)),over=d>n&&t.type==="limit",met=t.type==="goal"&&d>=n;
+ let p="";for(let k=0;k<Math.max(n,d);k++)p+=`<i class="${k>=n&&t.type==="limit"?"x":k<d?"on":""}"></i>`;
+ return `<div class="tile" style="--c:${over?"#ff6b6b":t.color}"><button class="hit" onclick="log(&quot;${t.id}&quot;,30)" aria-label="Add 30 minutes to ${esc(t.name)}"><b>${esc(t.name)}</b><span class="big">${met?"✓":hm(Math.abs(n-d)*30)}<small>${met?"done":over?"over":t.type==="goal"?"to go":"left"}</small></span><span class="pips">${p}</span></button><button class="minus" onclick="log(&quot;${t.id}&quot;,-30)" aria-label="Take 30 minutes off ${esc(t.name)}">−</button></div>`}).join("")+'</div>'}
+
+boot();</script></body></html>
