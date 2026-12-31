@@ -258,12 +258,12 @@ const startMs=()=>days[now]?.t0||new Date(now+'T08:00').getTime();
 const startAt=()=>startMs()?new Date(startMs()).toTimeString().slice(0,5):'';
 /* widths are worked out in device pixels; the few left over are split between the two ends */
 function snapBars(){const g=$('grid'),r=g.getBoundingClientRect(),p=devicePixelRatio||1,W=Math.floor(r.width*p),I=g.querySelectorAll(':scope>i'),T=I.length||48,R=view.trows==='2'?2:1,N=Math.ceil(T/R);let best;
- g.style.display=view.tlon?'':'none';g.style.paddingBottom=R===2?'38px':'';
+ g.style.display=view.tlon?'':'none';g.style.paddingBottom=R===2?'42px':'';
  for(let gap=Math.max(1,Math.round(p));gap<=Math.round(2.5*p);gap++){const w=Math.floor((W-(N-1)*gap)/N),rest=W-N*w-(N-1)*gap;if(w>0&&(!best||rest<best.rest||(rest===best.rest&&Math.abs(gap-2*p)<Math.abs(best.gap-2*p))))best={w,gap,rest}}
- if(!best||!I.length)return null;const gap=best.gap+1,w=Math.max(1,Math.floor((W-(N-1)*gap)/N)),used=N*w+(N-1)*gap,pad=Math.ceil(r.left*p+Math.floor((W-used)/2))/p-r.left,c=g.querySelector('canvas')||g.appendChild(document.createElement('canvas')),H=Math.round(26*p),step=Math.round(32*p);
+ if(!best||!I.length)return null;const wide=W/N/p>=11,gap=wide?Math.round(Math.min(4.5,W/N/p*.22)*p):best.gap+1,w=Math.max(1,Math.floor((W-(N-1)*gap)/N)),used=N*w+(N-1)*gap,pad=Math.ceil(r.left*p+Math.floor((W-used)/2))/p-r.left,c=g.querySelector('canvas')||g.appendChild(document.createElement('canvas')),H=Math.round(26*p),step=Math.round(36*p),rad=wide?Math.min(w/2,w*view.cr/100*1.6):0;
  c.width=used;c.height=H+(R-1)*step+Math.round(9*p);c.style.cssText='position:absolute;top:10px;left:'+pad+'px;width:'+used/p+'px;height:'+c.height/p+'px';
- const x=c.getContext('2d');I.forEach((i,k)=>{i.style.visibility='hidden';x.fillStyle=i.style.getPropertyValue('--c')||'#3d3d43';const X=(k%N)*(w+gap),Y=Math.floor(k/N)*step;x.fillRect(X,Y,w,H);
-  if(!i.style.getPropertyValue('--c')&&k+1<=(Date.now()-startMs())/1800000-tl.lead){x.fillStyle='#fff';const h=Math.round(2*p);x.fillRect(X,Y+H-h,w,h)}});
+ const x=c.getContext('2d');I.forEach((i,k)=>{i.style.visibility='hidden';x.fillStyle=i.style.getPropertyValue('--c')||'#3d3d43';const X=(k%N)*(w+gap),Y=Math.floor(k/N)*step;x.save();x.beginPath();x.roundRect?x.roundRect(X,Y,w,H,rad):x.rect(X,Y,w,H);x.clip();x.fillRect(X,Y,w,H);
+  if(!i.style.getPropertyValue('--c')&&k+1<=(Date.now()-startMs())/1800000-tl.lead){x.fillStyle='#fff';const h=Math.round(2*p);x.fillRect(X,Y+H-h,w,h)}x.restore()});
  return{pad,used:used/p,N,R,cell:(w+gap)/p}}
 addEventListener('resize',()=>{lay();tickNow()});document.fonts?.ready.then(()=>render());
 const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
@@ -303,7 +303,7 @@ function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="
  '<div class="acts"><button type="button" data-a="settings">Back</button><button type="button" id="b-peek" data-a="peek">'+($('dlg').classList.contains('peek')?'Exit preview':'Preview')+'</button><button type="button" data-a="close">Close</button></div>'}
 let tl={n:48,lead:0};
 function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000-tl.lead;l.hidden=!ok()||!startMs()||!(tl.n>0&&n>=0&&n<=tl.n);if(!at)return;const two=at.R===2,row=two&&n>at.N?1:0;
- l.style.left=at.pad+(two?Math.min(at.used,(n-row*at.N)*at.cell):n/tl.n*at.used)+'px';l.style.top=two?6+row*32+'px':'';l.style.bottom=two?'auto':'';l.style.height=two?'34px':''}
+ l.style.left=at.pad+(two?Math.min(at.used,(n-row*at.N)*at.cell):n/tl.n*at.used)+'px';l.style.top=two?6+row*36+'px':'';l.style.bottom=two?'auto':'';l.style.height=two?'34px':''}
 /* drawing */
 function note(){$('note').innerHTML=dead?esc(dead):Object.keys(failed).length?'Some changes were not saved. <button data-a="retry">Try again</button>':slow&&!ok()?'Still trying to reach your saved data.':temp}
 const same=(t,b)=>live().every(i=>(t.n[i.id]||0)===(b[i.id]?.length||0));
