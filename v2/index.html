@@ -45,7 +45,7 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}h
 #selbar{position:fixed;left:10px;right:10px;bottom:10px;z-index:8;max-width:440px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--ink);color:#19191b;border-radius:12px;padding:6px 6px 6px 14px;font-weight:600;font-size:14px}#selbar button{background:#0001;color:#19191b}
 .fill .boxes button[aria-pressed=false]{background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
 .fill .boxes button[aria-pressed=true]{background:var(--c);box-shadow:none}
-#grid i.done{opacity:1}#grid i:not([style]){background:#3d3d43}#nowline{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px var(--bg);pointer-events:none}#nowline[hidden]{display:none}.start{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 0 0;padding:0 12px;min-height:44px;border-radius:10px;background:var(--pan);font-size:15px}.start input{width:auto;min-height:36px;margin:0;border:0;border-radius:8px;background:var(--key);padding:0 10px;color:var(--ink);font:inherit;color-scheme:dark}
+#grid i.done{opacity:1}#grid i:not([style]){background:#3d3d43}#nowline{z-index:1;position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;border-radius:2px;background:#fff;box-shadow:0 0 0 1px var(--bg);pointer-events:none}#nowline[hidden]{display:none}.start{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 0 0;padding:0 12px;min-height:44px;border-radius:10px;background:var(--pan);font-size:15px}.start input{width:auto;min-height:36px;margin:0;border:0;border-radius:8px;background:var(--key);padding:0 10px;color:var(--ink);font:inherit;color-scheme:dark}
 .boxes{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .addrow{display:flex;align-items:center;width:100%;min-height:40px;margin-bottom:4px;padding:0 0 0 10px;border-radius:0;background:var(--pan)}.addrow i{width:28px;height:28px;display:grid;place-items:center;border:1.5px dashed #8a8a92;border-radius:5px;color:var(--soft);font-style:normal;font-size:22px;line-height:1}
 .nrow{display:flex;align-items:flex-end;gap:10px}.nrow label{flex:1;margin:0}.nrow span{flex:1;align-self:center}#dlg .nrow button{flex:none;width:48px;height:48px;padding:0;background:var(--c);border-radius:10px}
@@ -157,7 +157,15 @@ const tickLog=()=>{tickNow();const e=$('since');if(e)e.textContent=since()};
 /* where "now" falls on the strip, counted from when the day started */
 const startMs=()=>days[now]?.t0||new Date(now+'T08:00').getTime();
 const startAt=()=>startMs()?new Date(startMs()).toTimeString().slice(0,5):'';
-function tickNow(){const l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000;l.hidden=!ok()||!startMs()||!(n>=0&&n<=48);l.style.left=(n/48*100)+'%'}
+/* widths are worked out in device pixels; the few left over are split between the two ends */
+function snapBars(){const g=$('grid'),r=g.getBoundingClientRect(),p=devicePixelRatio||1,W=Math.floor(r.width*p),I=g.querySelectorAll(':scope>i');let best;
+ for(let gap=Math.max(1,Math.round(p));gap<=Math.round(2.5*p);gap++){const w=Math.floor((W-47*gap)/48),rest=W-48*w-47*gap;if(w>0&&(!best||rest<best.rest||(rest===best.rest&&Math.abs(gap-2*p)<Math.abs(best.gap-2*p))))best={w,gap,rest}}
+ if(!best||!I.length)return null;const{w,gap}=best,used=48*w+47*gap,pad=Math.ceil(r.left*p+Math.floor(best.rest/2))/p-r.left,c=g.querySelector('canvas')||g.appendChild(document.createElement('canvas')),H=Math.round(26*p);
+ c.width=used;c.height=H;c.style.cssText='position:absolute;top:4px;left:'+pad+'px;width:'+used/p+'px;height:'+H/p+'px';
+ const x=c.getContext('2d');I.forEach((i,k)=>{i.style.visibility='hidden';x.fillStyle=i.style.getPropertyValue('--c')||'#3d3d43';x.fillRect(k*(w+gap),0,w,H)});
+ return{pad,used:used/p}}
+addEventListener('resize',()=>tickNow());
+function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000;l.hidden=!ok()||!startMs()||!(n>=0&&n<=48);l.style.left=at?at.pad+n/48*at.used+'px':(n/48*100)+'%'}
 /* drawing */
 function note(){$('note').innerHTML=dead?esc(dead):Object.keys(failed).length?'Some changes were not saved. <button data-a="retry">Try again</button>':slow&&!ok()?'Still trying to reach your saved data.':temp}
 const same=(t,b)=>live().every(i=>(t.n[i.id]||0)===(b[i.id]?.length||0));
