@@ -114,6 +114,9 @@ body[data-va=b]:not(.topnames) .row .lab,body[data-va=b]:not(.topnames) .free sp
 .foot.clock{flex-wrap:nowrap;gap:2px}.foot.clock>button:not(#b-set),.foot.clock>div{flex:1 1 auto;min-width:0;padding-left:2px;padding-right:2px;white-space:nowrap}.foot.clock #b-set{flex:none}
 @media (max-width:400px){.foot.clock small{font-size:11px}.foot.clock span{font-size:14px}}
 #dlg .vrow.four button{font-size:13px;padding:0 3px}
+body.botnames .row,body.botnames .free{flex-direction:column-reverse}
+body.botnames .row .lab,body.botnames .free span{padding-top:2px;padding-bottom:3px}
+#dlg #va-cur{flex:none;width:36px;margin-right:-39px}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -199,9 +202,9 @@ addEventListener('resize',()=>tickNow());
 const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 /* what is left of the 24 hours that began at the start time */
 /* how this device shows things; not part of the synced data */
-const VK='time-budget-view';let view={fs:1,bs:1,lr:false,va:'m',top:false,start:true,now:true,left:true,since:true,to:'day',bed:'23:00'};
+const VK='time-budget-view';let view={fs:1,bs:1,lr:false,va:'m',start:true,now:true,left:true,since:true,to:'day',bed:'23:00'};
 try{view={...view,...JSON.parse(localStorage.getItem(VK)||'{}')}}catch(e){}
-function applyView(){document.body.style.setProperty('--fs',view.fs);document.body.classList.toggle('topnames',!!view.top);document.body.classList.toggle('labr',!!view.lr);document.body.dataset.va=view.va}
+function applyView(){if(view.top){view.va='t'}delete view.top;document.body.style.setProperty('--fs',view.fs);document.body.classList.toggle('topnames',view.va!=='m');document.body.classList.toggle('botnames',view.va==='b');document.body.classList.toggle('labr',!!view.lr);document.body.dataset.va=view.va}
 function setView(o){view={...view,...o};try{localStorage.setItem(VK,JSON.stringify(view))}catch(e){}applyView();render()}
 const span=ms=>{const m=Math.max(0,Math.floor(ms/60000));return Math.floor(m/60)+'h '+pad(m%60)+'m'};
 function left(){const n=Date.now();if(view.to==='midnight'){const d=new Date();d.setHours(24,0,0,0);return span(d-n+59999)}
@@ -218,11 +221,10 @@ let vaOpen=false;
 const blockPx=()=>Math.round(document.querySelector('.row .boxes button')?.getBoundingClientRect().width||34);
 function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="button" id="v-'+k+'-'+v+'" data-a="vset" data-v="'+k+':'+v+'" aria-pressed="'+(String(view[k])===v)+'"'+(label?' aria-label="'+label+'"':'')+'>'+t+'</button>').join(''),row=(t,x)=>'<div class="vrow"><span>'+t+'</span><div>'+x+'</div></div>',
  icon=p=>'<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="'+p+'"/></svg>';
- return '<h2 id="dlgh" tabindex="-1" autofocus>Display</h2>'+row('','<button type="button" id="fs-less" data-a="fsize" data-v="-1" aria-label="Smaller labels">−</button><b class="prev lprev">label</b><button type="button" id="fs-more" data-a="fsize" data-v="1" aria-label="Larger labels">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="la-'+v+'" data-a="labside" data-v="'+v+'" aria-label="Names on the '+t+'" aria-pressed="'+(!!view.lr===(v==='r'))+'">'+icon(p)+'</button>').join('')+''+(view.top?'':'<button type="button" id="va-cur" data-a="vaopen" aria-label="Name position: top, middle or bottom" aria-expanded="'+vaOpen+'">'+icon(VA.find(x=>x[0]===view.va)[1])+'</button>')+'</span>')+
- (vaOpen&&!view.top?'<div class="vrow"><span></span><div class="vapick">'+VA.map(([v,p,t])=>'<button type="button" id="va-'+v+'" data-a="vaset" data-v="'+v+'" aria-label="Names at the '+t+'" aria-pressed="'+(view.va===v)+'">'+icon(p)+'</button>').join('')+'</div></div>':'')+
+ return '<h2 id="dlgh" tabindex="-1" autofocus>Display</h2>'+row('','<button type="button" id="fs-less" data-a="fsize" data-v="-1" aria-label="Smaller labels">−</button><b class="prev lprev">label</b><button type="button" id="fs-more" data-a="fsize" data-v="1" aria-label="Larger labels">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="la-'+v+'" data-a="labside" data-v="'+v+'" aria-label="Names on the '+t+'" aria-pressed="'+(!!view.lr===(v==='r'))+'">'+icon(p)+'</button>').join('')+''+'<button type="button" id="va-cur" data-a="vaopen" aria-label="Name position: top, middle or bottom" aria-expanded="'+vaOpen+'">'+icon(VA.find(x=>x[0]===view.va)[1])+'</button>'+'</span>')+
+ (vaOpen?'<div class="vrow"><span></span><div class="vapick">'+VA.map(([v,p,t])=>'<button type="button" id="va-'+v+'" data-a="vaset" data-v="'+v+'" aria-label="Names at the '+t+'" aria-pressed="'+(view.va===v)+'">'+icon(p)+'</button>').join('')+'</div></div>':'')+
  row('','<button type="button" id="bs-less" data-a="bsize" data-v="-1" aria-label="Smaller blocks">−</button><b class="prev"><i class="bprev" style="width:'+blockPx()+'px;height:'+blockPx()+'px"></i></b><button type="button" id="bs-more" data-a="bsize" data-v="1" aria-label="Larger blocks">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="ba-'+v+'" data-a="boxalign" data-v="'+v+'" aria-label="Boxes on the '+t+'" aria-pressed="'+(!!main.boxRight===(v==='r'))+'">'+icon(p)+'</button>').join('')+'</span>')+
- row('',seg('top',[['false','Beside'],['true','Above']]))+
- '<div class="vrow wrap four"><span>Bottom row</span><div>'+[['start','Day start'],['since','Since check'],['now','Now'],['left','Remaining']].map(([k,t])=>'<button type="button" id="v-'+k+'" data-a="vflip" data-v="'+k+'" aria-pressed="'+view[k]+'">'+t+'</button>').join('')+'</div></div>'+
+  '<div class="vrow wrap four"><span>Bottom row</span><div>'+[['start','Day start'],['since','Since check'],['now','Now'],['left','Remaining']].map(([k,t])=>'<button type="button" id="v-'+k+'" data-a="vflip" data-v="'+k+'" aria-pressed="'+view[k]+'">'+t+'</button>').join('')+'</div></div>'+
  (view.left?'<div class="vrow wrap"><span>Time remaining counts to</span><div>'+seg('to',[['midnight','Midnight'],['day','24h after start'],['bed','Bedtime']])+'</div></div>'+(view.to==='bed'?'<div class="vrow"><span>Bedtime</span><input id="f-bed" type="time" aria-label="Bedtime" value="'+view.bed+'"></div>':''):'')+
  '<div class="acts"><button type="button" data-a="settings">Back</button><button type="button" data-a="close">Close</button></div>'}
 function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000;l.hidden=!ok()||!startMs()||!(n>=0&&n<=48);l.style.left=at?at.pad+n/48*at.used+'px':(n/48*100)+'%'}
@@ -351,7 +353,7 @@ function seed(){const b={};[['Eat',4,'#ff8a3d'],['Work',16,'#5b8cff'],['Drive',2
 /* eight boxes to a line; longer tasks split evenly, any extra on the upper lines */
 /* block size is relative to the size that fills the row; bigger blocks mean fewer per line */
 function size(){const c=document.body.classList;c.remove('sized');const el=document.querySelector('.row .boxes');let n=8;
- if(el&&view.bs!==1){const w=el.clientWidth-parseFloat(getComputedStyle(el).paddingLeft),z=Math.floor(Math.min((w-21)/8,view.top?38:99)*view.bs);
+ if(el&&view.bs!==1){const w=el.clientWidth-parseFloat(getComputedStyle(el).paddingLeft),z=Math.floor(Math.min((w-21)/8,view.va!=='m'?38:99)*view.bs);
   if(z>0){n=Math.max(1,Math.min(8,Math.floor((w+3)/(z+3))));document.body.style.setProperty('--bx',z+'px');document.body.style.setProperty('--n',n);c.add('sized')}}
  return n}
 function lay(){const N=size();for(const el of document.querySelectorAll('.boxes')){const b=[...el.querySelectorAll(':scope>button')],rows=Math.ceil(b.length/N);let k=0;
