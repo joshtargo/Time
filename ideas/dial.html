@@ -1,19 +1,29 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#000000"><title>Dial</title><link rel="stylesheet" href="core.css">
 <style>
-svg{display:block;width:100%;max-width:340px;margin:auto}svg path{cursor:pointer}.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:14px}.chips button{border:2px solid var(--c);background:var(--pan)}.chips button[aria-pressed=true]{background:var(--c);color:#111;font-weight:700}
-.acts{display:flex;gap:10px;margin-top:14px}.acts button{flex:1;min-height:58px;font-weight:700}.acts .add{flex:3;background:var(--ink);color:#111}</style></head><body><header><h1>Dial</h1><button onclick="editPlan()">Plan</button></header><div id="check" class="check" aria-live="polite"></div><main id="app"></main><a class="back" href="./">All three ideas</a><script src="core.js"></script><script>
+svg{display:block;width:100%;max-width:370px;margin:auto}rect{cursor:pointer;transition:transform .35s,opacity .35s;transform-box:fill-box;transform-origin:center}
+rect.gone{opacity:.16;transform:scale(.45)}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}.chips button{border:2px solid var(--c);background:var(--pan);padding:0 4px;white-space:nowrap;overflow:hidden}.chips button[aria-pressed=true]{background:var(--c);color:#000;font-weight:800}
+.acts{display:flex;gap:10px;margin-top:8px}.acts button{flex:1;height:68px;font-size:26px;font-weight:800}
+</style></head><body><header><h1>Dial</h1><button onclick="editPlan()">Plan</button></header><div id="check" class="check" aria-live="polite"></div><main id="app"></main><a class="back" href="./">Both ideas</a><script src="core.js"></script><script>
 function head(){const v=verdict();$('check').className='check'+(v.ok?'':' bad');$('check').innerHTML='<small>'+v.head+'</small>'+v.text}
+const blocks=m=>Math.round(m/30);
 
-let pick="";
-const pt=(f,r)=>{const a=f*2*Math.PI-Math.PI/2;return (180+r*Math.cos(a)).toFixed(2)+" "+(180+r*Math.sin(a)).toFixed(2)};
-function arc(a,b,r0,r1){b=Math.min(b,a+.9999);const big=b-a>.5?1:0;return `M${pt(a,r1)}A${r1} ${r1} 0 ${big} 1 ${pt(b,r1)}L${pt(b,r0)}A${r0} ${r0} 0 ${big} 0 ${pt(a,r0)}Z`}
+let pick="",shown="";
 function choose(id){pick=id;draw()}
-function draw(){head();if(!task(pick))pick=S.plan[0]?.id;const tot=Math.max(1440,S.sleep+S.plan.reduce((n,t)=>n+t.min,0));let at=0,g="";
- for(const t of S.plan){const f=t.min/tot,done=t.min?Math.min(1,spent(t.id)/t.min):0,sel=t.id===pick,over=left(t)<0&&t.type==="limit";
-  if(f>0){g+=`<path d="${arc(at+.003,at+f-.003,112,sel?168:158)}" fill="${t.color}" opacity=".28" onclick="choose(&quot;${t.id}&quot;)"/>`;
-  if(done>0)g+=`<path d="${arc(at+.003,at+.003+(f-.006)*done,112,sel?168:158)}" fill="${over?"var(--bad)":t.color}" onclick="choose(&quot;${t.id}&quot;)"/>`}at+=f}
- g+=`<path d="${arc(at+.003,at+S.sleep/tot-.003,112,158)}" fill="#8b8d98" opacity=".3"/>`;
- const n=(Date.now()-wakeMs())/6e4/1440;if(n>=0&&n<=1)g+=`<line x1="${pt(n,100).split(" ")[0]}" y1="${pt(n,100).split(" ")[1]}" x2="${pt(n,174).split(" ")[0]}" y2="${pt(n,174).split(" ")[1]}" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`;
- const t=task(pick);if(t){const l=left(t);g+=`<g fill="#f4f4f6" text-anchor="middle"><text x="180" y="150" font-size="17">${esc(t.name)}</text><text x="180" y="196" font-size="40" font-weight="700" fill="${l<0&&t.type==="limit"?"#ff6b6b":"#f4f4f6"}">${hm(l)}</text><text x="180" y="222" font-size="14" fill="#9a9aa5">${l<0?"over":t.type==="goal"?"to go":"left"}</text></g>`}
- $("app").innerHTML=`<svg viewBox="0 0 360 360" role="img" aria-label="Your day as a ring">${g}</svg><div class="chips">`+S.plan.map(t=>`<button style="--c:${t.color}" aria-pressed="${t.id===pick}" onclick="choose(&quot;${t.id}&quot;)">${esc(t.name)}</button>`).join("")+`</div>`+(t?`<div class="acts"><button onclick="log(pick,-30)">−30m</button><button class="add" onclick="log(pick,30)">+30m ${esc(t.name)}</button></div>`:"")}
+/* boxes stay in place and only change state, so they can shrink away */
+function build(L){const gap=.6,units=L.reduce((n,x)=>n+x.c+gap,0),step=360/units,w=Math.min(34,2*Math.PI*128*step/360-3);let u=gap/2,h="";
+ for(const x of L){for(let k=0;k<x.c;k++){const a=(u+k+.5)*step;h+=`<g transform="rotate(${a} 180 180)"><rect id="r${x.t.id}-${k}" x="${180-w/2}" y="${180-168}" width="${w}" height="40" rx="5" stroke-width="2.5" onclick="choose(&quot;${x.t.id}&quot;)"/></g>`}u+=x.c+gap}
+ return h}
+function draw(){head();if(!task(pick))pick=S.plan[0]?.id;
+ const L=S.plan.map(t=>{const n=blocks(t.min),d=blocks(spent(t.id));return{t,n,d,c:t.type==="limit"?Math.max(n,d):n}});
+ const key=L.map(x=>x.t.id+x.c+x.t.color).join()+S.plan.map(t=>t.name).join();
+ if(key!==shown){shown=key;$("app").innerHTML=`<svg viewBox="0 0 360 360" role="group" aria-label="Half hour blocks left"><g id="ring">${build(L)}</g><g id="mid" text-anchor="middle"></g></svg><div class="chips">`+S.plan.map(t=>`<button style="--c:${t.color}" data-id="${t.id}" onclick="choose(&quot;${t.id}&quot;)">${esc(t.name)}</button>`).join("")+`</div><div class="acts"><button onclick="log(pick,-30)">−30</button><button id="add" onclick="log(pick,30)">+30</button></div>`;
+  $("ring").getBoundingClientRect()}
+ for(const x of L)for(let k=0;k<x.c;k++){const r=$("r"+x.t.id+"-"+k),over=k>=x.n,sel=x.t.id===pick,col=over?"#ff6b6b":x.t.color;
+  /* used boxes go from the start of the arc; boxes past a limit show in red */
+  r.style.fill=col;r.style.stroke=sel?"#fff":col;r.classList.toggle("gone",!over&&k<x.d)}
+ for(const b of document.querySelectorAll(".chips button"))b.setAttribute("aria-pressed",b.dataset.id===pick);
+ const t=task(pick);if(!t){$("mid").innerHTML="";return}const n=blocks(t.min),d=blocks(spent(t.id)),over=d>n,met=t.type==="goal"&&d>=n;
+ $("mid").innerHTML=`<text x="180" y="148" font-size="20" font-weight="700" fill="${t.color}">${esc(t.name)}</text><text x="180" y="200" font-size="46" font-weight="800" fill="${over&&!met?"#ff6b6b":"#f4f4f6"}">${met?"✓":hm((n-d)*30)}</text><text x="180" y="228" font-size="16" fill="#c9c9d1">${met?"done":over?"over":Math.abs(n-d)+(n-d===1?" box ":" boxes ")+(t.type==="goal"?"to go":"left")}</text>`;
+ $("add").style.background=t.color;$("add").style.color="#000"}
 boot();</script></body></html>
