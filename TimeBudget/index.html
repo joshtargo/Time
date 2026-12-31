@@ -116,11 +116,12 @@ body[data-va=b]:not(.topnames) .row .lab,body[data-va=b]:not(.topnames) .free sp
 #dlg .vrow.four button{font-size:13px;padding:0 3px}
 body.botnames .row,body.botnames .free{flex-direction:column-reverse}
 body.botnames .row .lab,body.botnames .free span{padding-top:2px;padding-bottom:3px}
-#dlg #va-cur{flex:none;width:36px;margin-right:-39px}
+#dlg #va-cur{width:36px}.vawrap{flex:none;position:relative;width:36px;margin-right:-39px;display:flex}.vacol{position:absolute;left:0;top:-47px;z-index:2;display:flex;flex-direction:column;gap:3px;background:var(--pan);border-radius:12px;box-shadow:0 0 0 4px var(--pan),0 4px 18px #000c}.vacol button{width:36px}
 #dlg #b-peek{margin-left:auto}
 #dlg.peek{background:transparent;box-shadow:none}#dlg.peek::backdrop{background:transparent}
 #dlg.peek>:not(.acts),#dlg.peek .acts>:not(#b-peek){opacity:.05;pointer-events:none}
 #dlg.peek #b-peek{box-shadow:0 0 0 2px var(--ink)}
+body:not(.topnames) .row .lab,body:not(.topnames) .free span{width:var(--lw,86px);white-space:nowrap;overflow-wrap:normal}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -202,7 +203,7 @@ function snapBars(){const g=$('grid'),r=g.getBoundingClientRect(),p=devicePixelR
  const x=c.getContext('2d');I.forEach((i,k)=>{i.style.visibility='hidden';x.fillStyle=i.style.getPropertyValue('--c')||'#3d3d43';x.fillRect(k*(w+gap),0,w,H);
   if(!i.style.getPropertyValue('--c')&&k+1<=(Date.now()-startMs())/1800000){x.fillStyle='#fff';const h=Math.round(2*p);x.fillRect(k*(w+gap),H-h,w,h)}});
  return{pad,used:used/p}}
-addEventListener('resize',()=>tickNow());
+addEventListener('resize',()=>{lay();tickNow()});document.fonts?.ready.then(()=>render());
 const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 /* what is left of the 24 hours that began at the start time */
 /* how this device shows things; not part of the synced data */
@@ -226,8 +227,7 @@ const blockPx=()=>Math.round(document.querySelector('.row .boxes button')?.getBo
 $('dlg').addEventListener('close',()=>$('dlg').classList.remove('peek'));
 function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="button" id="v-'+k+'-'+v+'" data-a="vset" data-v="'+k+':'+v+'" aria-pressed="'+(String(view[k])===v)+'"'+(label?' aria-label="'+label+'"':'')+'>'+t+'</button>').join(''),row=(t,x)=>'<div class="vrow"><span>'+t+'</span><div>'+x+'</div></div>',
  icon=p=>'<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="'+p+'"/></svg>';
- return '<h2 id="dlgh" tabindex="-1" autofocus>Display</h2>'+row('','<button type="button" id="fs-less" data-a="fsize" data-v="-1" aria-label="Smaller labels">−</button><b class="prev lprev">label</b><button type="button" id="fs-more" data-a="fsize" data-v="1" aria-label="Larger labels">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="la-'+v+'" data-a="labside" data-v="'+v+'" aria-label="Names on the '+t+'" aria-pressed="'+(!!view.lr===(v==='r'))+'">'+icon(p)+'</button>').join('')+''+'<button type="button" id="va-cur" data-a="vaopen" aria-label="Name position: top, middle or bottom" aria-expanded="'+vaOpen+'">'+icon(VA.find(x=>x[0]===view.va)[1])+'</button>'+'</span>')+
- (vaOpen?'<div class="vrow"><span></span><div class="vapick">'+VA.map(([v,p,t])=>'<button type="button" id="va-'+v+'" data-a="vaset" data-v="'+v+'" aria-label="Names at the '+t+'" aria-pressed="'+(view.va===v)+'">'+icon(p)+'</button>').join('')+'</div></div>':'')+
+ return '<h2 id="dlgh" tabindex="-1" autofocus>Display</h2>'+row('','<button type="button" id="fs-less" data-a="fsize" data-v="-1" aria-label="Smaller labels">−</button><b class="prev lprev">label</b><button type="button" id="fs-more" data-a="fsize" data-v="1" aria-label="Larger labels">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="la-'+v+'" data-a="labside" data-v="'+v+'" aria-label="Names on the '+t+'" aria-pressed="'+(!!view.lr===(v==='r'))+'">'+icon(p)+'</button>').join('')+''+'<span class="vawrap">'+'<button type="button" id="va-cur" data-a="vaopen" aria-label="Name position: top, middle or bottom" aria-expanded="'+vaOpen+'">'+icon(VA.find(x=>x[0]===view.va)[1])+'</button>'+(vaOpen?'<span class="vacol">'+VA.map(([v,p,t])=>'<button type="button" id="va-'+v+'" data-a="vaset" data-v="'+v+'" aria-label="Names at the '+t+'" aria-pressed="'+(view.va===v)+'">'+icon(p)+'</button>').join('')+'</span>':'')+'</span>'+'</span>')+
  row('','<button type="button" id="bs-less" data-a="bsize" data-v="-1" aria-label="Smaller blocks">−</button><b class="prev"><i class="bprev" style="width:'+blockPx()+'px;height:'+blockPx()+'px"></i></b><button type="button" id="bs-more" data-a="bsize" data-v="1" aria-label="Larger blocks">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="ba-'+v+'" data-a="boxalign" data-v="'+v+'" aria-label="Boxes on the '+t+'" aria-pressed="'+(!!main.boxRight===(v==='r'))+'">'+icon(p)+'</button>').join('')+'</span>')+
   '<div class="vrow wrap four"><span>Bottom row</span><div>'+[['start','Day start'],['since','Since check'],['now','Now'],['left','Remaining']].map(([k,t])=>'<button type="button" id="v-'+k+'" data-a="vflip" data-v="'+k+'" aria-pressed="'+view[k]+'">'+t+'</button>').join('')+'</div></div>'+
  (view.left?'<div class="vrow wrap"><span>Time remaining counts to</span><div>'+seg('to',[['midnight','Midnight'],['day','24h after start'],['bed','Bedtime']])+'</div></div>'+(view.to==='bed'?'<div class="vrow"><span>Bedtime</span><input id="f-bed" type="time" aria-label="Bedtime" value="'+view.bed+'"></div>':''):'')+
@@ -278,7 +278,7 @@ const act={
  peek:()=>{const on=$('dlg').classList.toggle('peek');$('b-peek').textContent=on?'Exit preview':'Preview'},
  labside:v=>{setView({lr:v==='r'});sheet();$('la-'+v)?.focus()},
  bsize:d=>{setView({bs:Math.round(Math.min(1.6,Math.max(.6,view.bs+d*.1))*10)/10});sheet();$('bs-'+(d>0?'more':'less')).focus()},
- fsize:d=>{setView({fs:Math.round(Math.min(1.6,Math.max(.9,view.fs+d*.1))*10)/10});sheet();$('fs-'+(d>0?'more':'less')).focus()},
+ fsize:d=>{setView({fs:Math.round(Math.min(2.5,Math.max(.9,view.fs+d*.1))*10)/10});sheet();$('fs-'+(d>0?'more':'less')).focus()},
  newday:()=>{dl=null;sheet();const old=copy(days[now]||{date:now}),was=cur(),b=cur();for(const k in b)b[k]=zeros(b[k].length);const t=Date.now(),any=Object.values(was).some(a=>a.some(Boolean));days[now]={...(days[now]||{}),t0:t,ev:[...(days[now]?.ev||[]),{t,a:'new day'}],rounds:[...(days[now]?.rounds||[]),...(any?[{t,blocks:was}]:[])]};put(b);toast('New day started',()=>{const c=days[now];days[now]={...old,t0:old.t0||0,taps:old.taps||[],rounds:old.rounds||[],blocks:c.blocks,ev:[...(c.ev||[]),{t:Date.now(),a:'undo new day'}]};put(was,old.tpl||'')})},
  look:()=>{main={...main,drain:!main.drain};save('settings/main',main);render()},
  clear:()=>{chosen.clear();render()},
@@ -358,10 +358,22 @@ function slot(el,dy){let d=$('slot');if(!d){d=document.createElement('div');d.id
 function seed(){const b={};[['Eat',4,'#ff8a3d'],['Work',16,'#5b8cff'],['Drive',2,'#ffdc1f'],['Chores',4,'#3ddc84'],['Free time',4,'#f45ee0'],['Gym',2,'#ff5252'],['Sleep',16,'#85868c']].forEach(([name,n,color],k)=>{const id=name==='Sleep'?'sleep':uid();saveItem({id,name,color,order:k+1});b[id]=zeros(n)});put(b)}
 /* eight boxes to a line; longer tasks split evenly, any extra on the upper lines */
 /* block size is relative to the size that fills the row; bigger blocks mean fewer per line */
-function size(){const c=document.body.classList;c.remove('sized');const el=document.querySelector('.row .boxes');let n=8;
- if(el&&view.bs!==1){const w=el.clientWidth-parseFloat(getComputedStyle(el).paddingLeft),z=Math.floor(Math.min((w-21)/8,view.va!=='m'?38:99)*view.bs);
-  if(z>0){n=Math.max(1,Math.min(8,Math.floor((w+3)/(z+3))));document.body.style.setProperty('--bx',z+'px');document.body.style.setProperty('--n',n);c.add('sized')}}
- return n}
+function size(){const b=document.body,c=b.classList;c.remove('sized');let n=8;
+ const el=document.querySelector('.row .boxes');if(!el)return n;
+ const pad=()=>parseFloat(getComputedStyle(el).paddingLeft);
+ if(view.va!=='m'){if(view.bs===1)return n;
+  const w=el.clientWidth-pad(),z=Math.floor(Math.min((w-21)/8,38)*view.bs);
+  if(z>0){n=Math.max(1,Math.min(8,Math.floor((w+3)/(z+3))));b.style.setProperty('--bx',z+'px');b.style.setProperty('--n',n);c.add('sized')}
+  return n}
+ /* names beside: the name column is the longest name plus 0.4 of a square */
+ b.style.setProperty('--lw','86px');const room=el.clientWidth-pad()+86,z0=Math.floor((room-86-21)/8*view.bs);
+ b.style.setProperty('--lw','max-content');
+ const text=Math.ceil(Math.max(...[...document.querySelectorAll('.row .lab,.free span')].map(x=>x.getBoundingClientRect().width)));
+ b.style.setProperty('--lw',Math.max(text,text+Math.round(z0*.4)-(parseFloat(getComputedStyle(el.parentNode).columnGap)||0))+'px');
+ const w=el.clientWidth-pad();if(z0<=0)return n;
+ n=Math.max(1,Math.min(8,Math.floor((w+3)/(z0*.9+3))));
+ const fill=Math.floor((w-3*(n-1))/n),z=fill<=z0*1.2?fill:z0;
+ b.style.setProperty('--bx',z+'px');b.style.setProperty('--n',n);c.add('sized');return n}
 function lay(){const N=size();for(const el of document.querySelectorAll('.boxes')){const b=[...el.querySelectorAll(':scope>button')],rows=Math.ceil(b.length/N);let k=0;
  for(let r=0;r<rows;r++){const c=Math.floor(b.length/rows)+(r<b.length%rows?1:0);b.slice(k,k+c).forEach((x,j)=>x.style.gridColumnStart=j?'':main.boxRight?N+1-c:1);k+=c}}}
 new MutationObserver(lay).observe($('view'),{childList:true,subtree:true});lay();
