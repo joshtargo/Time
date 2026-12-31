@@ -402,6 +402,8 @@ const act={
  settings:()=>{dl={k:'set',id:''};sheet()},view:()=>{dl={k:'view',id:''};sheet()},
  vset:v=>{const[k,x]=v.split(':');setView({[k]:k==='top'?x==='true':x});sheet();$('v-'+k+'-'+x)?.focus()},vflip:k=>{setView({[k]:!view[k]});sheet();$('v-'+k)?.focus()},
  stow:v=>{saveItem({...items[v],stow:true});render()},sedit:v=>{act.item(v);dl.back='stow';keep()},stowlist:()=>{dl={k:'stow',id:''};sheet()},stowflip:v=>{saveItem({...items[v],stow:!items[v].stow});render();sheet();$('stowflip-'+v)?.focus()},tlflip:v=>{saveItem({...items[v],hide:!items[v].hide});render();sheet();$('tlflip-'+v)?.focus()},
+ stowfree:()=>{main={...main,stowFree:!main.stowFree};save('settings/main',main);render();if(dl?.k==='stow'){sheet();$('stowfree-free')?.focus()}},
+ tpopen:()=>{tpOpen=!tpOpen;vaOpen=wrOpen=coOpen=trOpen=false;sheet();$('tp-cur')?.focus()},tpset:v=>{tpOpen=false;setView({timepos:v});sheet();$('tp-cur')?.focus()},
  tropen:()=>{trOpen=!trOpen;vaOpen=wrOpen=coOpen=false;sheet();$('tr-cur')?.focus()},trset:v=>{trOpen=false;setView({trows:v});sheet();$('tr-cur')?.focus()},
  wropen:()=>{wrOpen=!wrOpen;vaOpen=coOpen=false;sheet();$('wr-cur')?.focus()},wrset:v=>{wrOpen=false;setView({wr:v});sheet();$('wr-cur')?.focus()},
  vaopen:()=>{wrOpen=coOpen=false;vaOpen=!vaOpen;sheet();$('va-cur')?.focus()},vaset:v=>{vaOpen=false;setView({va:v});sheet();$('va-cur')?.focus()},
