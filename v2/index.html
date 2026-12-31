@@ -390,7 +390,7 @@ function pushView(){if(!ok()||sameDisp())return;main={...main,disp:sharedView()}
 /* take the shared setup; a brand new device ticks the box by itself */
 function pullView(){if(!main.disp||sameDisp())return;view={...view,...main.disp};keepView();applyView();if(dl?.k==='view')setTimeout(sheet)}
 function setView(o){view={...view,...o};keepView();applyView();pushView();render()}
-const span=ms=>{const m=Math.max(0,Math.floor(ms/60000));return Math.floor(m/60)+'h '+pad(m%60)+'m'};
+const span=ms=>{const m=Math.max(0,Math.floor(ms/60000));return Math.floor(m/60)+'h'+pad(m%60)+'m'};
 function left(){const n=Date.now();if(view.to==='midnight'){const d=new Date();d.setHours(24,0,0,0);return span(d-n+59999)}
  if(view.to==='bed'){const d=new Date(startMs()),[h,m]=view.bed.split(':');d.setHours(+h,+m,0,0);if(d<=startMs())d.setDate(d.getDate()+1);return span(d-n+59999)}
  return span(Math.min(864e5,startMs()+864e5-n+59999))}
