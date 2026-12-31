@@ -101,6 +101,7 @@ body.topnames.boxr .boxes{justify-content:end}
 body.sized .row .boxes,body.sized .free .boxes{grid-template-columns:repeat(var(--n),var(--bx));justify-content:start;align-content:center}body.sized.boxr .row .boxes,body.sized.boxr .free .boxes{justify-content:end}
 #dlg .vrow.four>div{flex-wrap:nowrap;gap:4px}#dlg .vrow.four button{flex:1 1 auto;min-width:0;padding:0 4px;white-space:nowrap;font-size:14px}
 #dlg .vrow.wrap{max-width:none;margin:0 0 10px;padding:0}
+#dlg .vrow>div:has(.bjust){flex-wrap:nowrap;gap:3px}#dlg .vrow>div:has(.bjust) button{min-width:36px;padding:0}#dlg .vrow>div:has(.bjust) b{min-width:44px}.bjust{display:flex;gap:3px;margin-left:4px}.vrow>span{white-space:nowrap}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -203,9 +204,8 @@ function tickClock(){for(const[id,f]of[['t-now',()=>hm(Date.now())],['t-left',le
 function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="button" id="v-'+k+'-'+v+'" data-a="vset" data-v="'+k+':'+v+'" aria-pressed="'+(String(view[k])===v)+'"'+(label?' aria-label="'+label+'"':'')+'>'+t+'</button>').join(''),row=(t,x)=>'<div class="vrow"><span>'+t+'</span><div>'+x+'</div></div>',
  icon=p=>'<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="'+p+'"/></svg>';
  return '<h2 id="dlgh" tabindex="-1" autofocus>Display</h2>'+row('Label size','<button type="button" id="fs-less" data-a="fsize" data-v="-1" aria-label="Smaller labels">−</button><b>'+Math.round(view.fs*100)+'%</b><button type="button" id="fs-more" data-a="fsize" data-v="1" aria-label="Larger labels">+</button>')+
- row('Block size','<button type="button" id="bs-less" data-a="bsize" data-v="-1" aria-label="Smaller blocks">−</button><b>'+Math.round(view.bs*100)+'%</b><button type="button" id="bs-more" data-a="bsize" data-v="1" aria-label="Larger blocks">+</button>')+
+ row('Block size','<button type="button" id="bs-less" data-a="bsize" data-v="-1" aria-label="Smaller blocks">−</button><b>'+Math.round(view.bs*100)+'%</b><button type="button" id="bs-more" data-a="bsize" data-v="1" aria-label="Larger blocks">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="ba-'+v+'" data-a="boxalign" data-v="'+v+'" aria-label="Boxes on the '+t+'" aria-pressed="'+(!!main.boxRight===(v==='r'))+'">'+icon(p)+'</button>').join('')+'</span>')+
  row('Names',seg('top',[['false','Beside'],['true','Above']]))+
- row('Boxes',[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="ba-'+v+'" data-a="boxalign" data-v="'+v+'" aria-label="Boxes on the '+t+'" aria-pressed="'+(!!main.boxRight===(v==='r'))+'">'+icon(p)+'</button>').join(''))+
  '<div class="vrow wrap four"><span>Bottom row</span><div>'+[['start','Started'],['now','Now'],['left','Time left'],['since','Since check']].map(([k,t])=>'<button type="button" id="v-'+k+'" data-a="vflip" data-v="'+k+'" aria-pressed="'+view[k]+'">'+t+'</button>').join('')+'</div></div>'+
  (view.left?'<div class="vrow wrap"><span>Time left counts to</span><div>'+seg('to',[['midnight','Midnight'],['day','24h after start'],['bed','Bedtime']])+'</div></div>'+(view.to==='bed'?'<div class="vrow"><span>Bedtime</span><input id="f-bed" type="time" aria-label="Bedtime" value="'+view.bed+'"></div>':''):'')+
  '<div class="acts"><button type="button" data-a="settings">Back</button><button type="button" data-a="close">Close</button></div>'}
