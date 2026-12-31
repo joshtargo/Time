@@ -119,8 +119,10 @@ function freeSleep(){const z=items.sleep||Object.values(items).filter(i=>!i.gone
 const used=b=>live().reduce((n,i)=>n+(b[i.id]?.length||0),0);
 const tpls=()=>main.templates||(main.usual?[{id:'usual',name:'Usual day',n:Object.fromEntries(Object.entries(main.usual).map(([k,m])=>[k,Math.round(m/30)]))}]:[]);
 const ok=()=>!dead&&db&&ready.items&&ready.main&&ready.days;
-function put(b,tpl){chosen.clear();const budget={};for(const k in b){if(!b[k].length)delete b[k];else budget[k]=b[k].length*30}
- const d={...(days[now]||{}),date:now,blocks:b,budget,tpl:tpl===undefined?(days[now]?.tpl||''):tpl};days[now]=d;save('days/'+now,d);render()}
+function put(b,tpl,tapped){chosen.clear();const was=days[now]?.blocks||{},ev=[...(days[now]?.ev||[])],n=a=>a?.length||0,done=a=>(a||[]).filter(Boolean).length;
+ for(const k of new Set([...Object.keys(was),...Object.keys(b)]))if(n(was[k])!==n(b[k])||(done(was[k])!==done(b[k])&&k!==tapped))ev.push({t:Date.now(),a:'change',id:k,n:n(b[k]),d:done(b[k])});
+ const budget={};for(const k in b){if(!b[k].length)delete b[k];else budget[k]=b[k].length*30}
+ const d={...(days[now]||{}),ev,date:now,blocks:b,budget,tpl:tpl===undefined?(days[now]?.tpl||''):tpl};days[now]=d;save('days/'+now,d);render()}
 function setN(b,id,n){const a=b[id]||[];while(a.length<n)a.push(0);while(a.length>n){const i=a.lastIndexOf(0);i<0?a.pop():a.splice(i,1)}b[id]=a}
 const saveMain=t=>{main={...main,templates:t};save('settings/main',main);render()};
 const saveItem=i=>{items[i.id]=i;save('items/'+i.id,i)};
@@ -139,9 +141,17 @@ function moveSel(to){if(!chosen.size||!ok())return;const old=cur(),b=cur(),moved
  if(!moved.length){chosen.clear();return render()}
  if(to!=='free'){b[to]=[...(b[to]||[]),...moved]}
  put(b);toast('Moved '+hrs(moved.length)+' to '+(to==='free'?'unallocated':it(to).name),()=>put(old))}
+/* one file: what happened, in time order, then how each day ended up */
+function csvText(){const q=x=>/[",\n]/.test(x)?'"'+String(x).replace(/"/g,'""')+'"':x,stamp=t=>t?iso(new Date(t))+' '+new Date(t).toTimeString().slice(0,8):'',h=n=>n===undefined?'':n/2,out=[['day','time','event','task','planned_hours','done_hours']];
+ for(const day of Object.keys(days).sort()){const d=days[day],ev=[...(d.taps||[]).map(e=>({...e,a:e.v?'check':'uncheck'})),...(d.ev||[])].sort((a,b)=>a.t-b.t);
+  for(const e of ev)out.push([day,stamp(e.t),e.a,e.id?it(e.id).name:'',h(e.n),h(e.d)]);
+  const end=(blocks,t,name)=>{for(const k in blocks){const a=blocks[k],c=a.filter(Boolean).length;if(a.length&&!(items[k]?.gone&&!c))out.push([day,stamp(t),name,it(k).name,a.length/2,c/2])}};
+  for(const r of d.rounds||[])end(r.blocks,r.t,'final before new day');end(blocksOf(d),0,'final')}
+ return out.map(r=>r.map(q).join(',')).join('\r\n')}
+function exportCsv(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csvText()],{type:'text/csv'}));a.download='time-budget-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Saved to your Downloads')}
 function logView(){const all=checks(),mine=new Set((days[now]?.taps||[]).map(e=>e.t));
  const rows=all.map((e,k)=>({...e,gap:k?dur(e.t-all[k-1].t):''})).reverse();let day='';const head=t=>{const d=new Date(t-4*36e5).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});if(d===day)return'';day=d;return'<li class="logday">'+d+'</li>'};
- return '<button id="b-log" class="logh" data-a="log" aria-expanded="'+logOpen+'"><span>'+(logOpen?'▾':'▸')+' Log</span><span id="since">'+since()+'</span></button>'+(logOpen?'<ul id="logl">'+(rows.length?rows.map(e=>{const i=it(e.id);return head(e.t)+'<li><time>'+new Date(e.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'</time><i style="--c:'+i.color+'"></i><span>'+esc(i.name)+(e.v?' checked':' unchecked')+'</span><em>'+(e.gap?'+'+e.gap:'')+'</em></li>'}).join(''):'<li>No taps yet</li>')+'</ul>':'')}
+ return '<button id="b-log" class="logh" data-a="log" aria-expanded="'+logOpen+'"><span>'+(logOpen?'▾':'▸')+' Log</span><span id="since">'+since()+'</span></button>'+(logOpen?'<button id="b-csv" class="logh" data-a="export" style="justify-content:center">Export CSV</button><ul id="logl">'+(rows.length?rows.map(e=>{const i=it(e.id);return head(e.t)+'<li><time>'+new Date(e.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'</time><i style="--c:'+i.color+'"></i><span>'+esc(i.name)+(e.v?' checked':' unchecked')+'</span><em>'+(e.gap?'+'+e.gap:'')+'</em></li>'}).join(''):'<li>No taps yet</li>')+'</ul>':'')}
 const tickLog=()=>{tickNow();const e=$('since');if(e)e.textContent=since()};
 /* where "now" falls on the strip, counted from when the day started */
 const startMs=()=>days[now]?.t0||new Date(now+'T08:00').getTime();
@@ -182,11 +192,11 @@ const counts=b=>Object.fromEntries(live().filter(i=>b[i.id]?.length).map(i=>[i.i
 const act={
  start_at:()=>{dl={k:'start',id:'',val:startAt()};sheet()},
  boxalign:v=>{main={...main,boxRight:v==='r'};save('settings/main',main);render()},
- newday:()=>{const old=copy(days[now]||{date:now}),was=cur(),b=cur();for(const k in b)b[k]=zeros(b[k].length);days[now]={...(days[now]||{}),t0:Date.now()};put(b);toast('New day started',()=>{days[now]={...old,t0:old.t0||0,taps:old.taps||[]};put(was,old.tpl||'')})},
+ newday:()=>{const old=copy(days[now]||{date:now}),was=cur(),b=cur();for(const k in b)b[k]=zeros(b[k].length);const t=Date.now(),any=Object.values(was).some(a=>a.some(Boolean));days[now]={...(days[now]||{}),t0:t,ev:[...(days[now]?.ev||[]),{t,a:'new day'}],rounds:[...(days[now]?.rounds||[]),...(any?[{t,blocks:was}]:[])]};put(b);toast('New day started',()=>{const c=days[now];days[now]={...old,t0:old.t0||0,taps:old.taps||[],rounds:old.rounds||[],blocks:c.blocks,ev:[...(c.ev||[]),{t:Date.now(),a:'undo new day'}]};put(was,old.tpl||'')})},
  look:()=>{main={...main,drain:!main.drain};save('settings/main',main);render()},
  clear:()=>{chosen.clear();render()},
- hit:(v,t)=>{if(!chosen.size&&v==='free')return;if(ro||chosen.size){const key=v+':'+t.dataset.k;chosen.has(key)?chosen.delete(key):chosen.add(key);return render()}const b=cur(),a=b[v],k=+t.dataset.k,on=!!a[k];a[k]=on?0:1;days[now]={...(days[now]||{}),taps:[...(days[now]?.taps||[]),{t:Date.now(),id:v,v:on?0:1}]};put(b)},
- log:()=>{logOpen=!logOpen;render()},
+ hit:(v,t)=>{if(!chosen.size&&v==='free')return;if(ro||chosen.size){const key=v+':'+t.dataset.k;chosen.has(key)?chosen.delete(key):chosen.add(key);return render()}const b=cur(),a=b[v],k=+t.dataset.k,on=!!a[k];a[k]=on?0:1;days[now]={...(days[now]||{}),taps:[...(days[now]?.taps||[]),{t:Date.now(),id:v,v:on?0:1,n:a.length,d:a.filter(Boolean).length}]};put(b,undefined,v)},
+ log:()=>{logOpen=!logOpen;render()},export:()=>exportCsv(),
  more:v=>{const b=cur();if(used(b)<48){setN(b,v,(b[v]?.length||0)+1);put(b)}},less:v=>{const b=cur();setN(b,v,(b[v]?.length||0)-1);put(b)},
  amt:v=>{dl={k:'amt',id:v,amt:(cur()[v]?.length||0)/2||''};sheet();$('f-amt').select()},
  pick:v=>{v=+v;picks.has(v)?picks.delete(v):picks.add(v);render()},start:()=>{[...picks].sort((a,b)=>a-b).forEach(i=>addItem(START[i]));picks.clear();render()},
@@ -288,7 +298,7 @@ async function boot(d){h=self.claude?.hot;render();setInterval(tick,60000);setIn
  let back=d?.v===2?d.dl:null;const got=()=>{if(ok()&&!Object.keys(items).length)seed();if(ok()&&!main.sleepFree)freeSleep();render();if(back&&ok()){dl=back;back=null;if(!dl.id||items[dl.id]||dl.k==='tpl')sheet();else dl=null}};
  const list=(q,name,o,f)=>{const seen={};for(const s of q.docs){seen[s.id]=1;if(!lock(name+'/'+s.id))o[s.id]=f(s)}if(!q.metadata.fromCache){for(const k in o)if(!seen[k]&&!lock(name+'/'+k))delete o[k];ready[name]=1}got()};
  db.collection('items').onSnapshot(q=>list(q,'items',items,s=>({...s.data(),id:s.id})),die);
- db.collection('days').where('date','>=',today(60)).onSnapshot(q=>list(q,'days',days,s=>copy(s.data())),die);
+ db.collection('days').where('date','>=','0000').onSnapshot(q=>list(q,'days',days,s=>copy(s.data())),die);
  db.doc('settings/main').onSnapshot(s=>{if(!lock('settings/main')&&s.exists)main=copy(s.data());if(!s.metadata.fromCache)ready.main=1;got()},die)}
 if(self.claude?.hot?.ready)claude.hot.ready(boot);else boot(self.claude?.hot?.data??{});
 }
