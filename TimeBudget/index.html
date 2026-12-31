@@ -113,6 +113,7 @@ body[data-va=b]:not(.topnames) .row .lab,body[data-va=b]:not(.topnames) .free sp
 #dlg .vapick{justify-content:flex-end!important}
 .foot.clock{flex-wrap:nowrap;gap:2px}.foot.clock>button:not(#b-set),.foot.clock>div{flex:1 1 auto;min-width:0;padding-left:2px;padding-right:2px;white-space:nowrap}.foot.clock #b-set{flex:none}
 @media (max-width:400px){.foot.clock small{font-size:11px}.foot.clock span{font-size:14px}}
+#dlg .vrow.four button{font-size:13px;padding:0 3px}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -221,7 +222,7 @@ function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="
  (vaOpen&&!view.top?'<div class="vrow"><span></span><div class="vapick">'+VA.map(([v,p,t])=>'<button type="button" id="va-'+v+'" data-a="vaset" data-v="'+v+'" aria-label="Names at the '+t+'" aria-pressed="'+(view.va===v)+'">'+icon(p)+'</button>').join('')+'</div></div>':'')+
  row('','<button type="button" id="bs-less" data-a="bsize" data-v="-1" aria-label="Smaller blocks">−</button><b class="prev"><i class="bprev" style="width:'+blockPx()+'px;height:'+blockPx()+'px"></i></b><button type="button" id="bs-more" data-a="bsize" data-v="1" aria-label="Larger blocks">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="ba-'+v+'" data-a="boxalign" data-v="'+v+'" aria-label="Boxes on the '+t+'" aria-pressed="'+(!!main.boxRight===(v==='r'))+'">'+icon(p)+'</button>').join('')+'</span>')+
  row('',seg('top',[['false','Beside'],['true','Above']]))+
- '<div class="vrow wrap four"><span>Bottom row</span><div>'+[['start','Started'],['now','Now'],['left','Time left'],['since','Since check']].map(([k,t])=>'<button type="button" id="v-'+k+'" data-a="vflip" data-v="'+k+'" aria-pressed="'+view[k]+'">'+t+'</button>').join('')+'</div></div>'+
+ '<div class="vrow wrap four"><span>Bottom row</span><div>'+[['start','Day start'],['since','Since check'],['now','Now'],['left','Remaining']].map(([k,t])=>'<button type="button" id="v-'+k+'" data-a="vflip" data-v="'+k+'" aria-pressed="'+view[k]+'">'+t+'</button>').join('')+'</div></div>'+
  (view.left?'<div class="vrow wrap"><span>Time remaining counts to</span><div>'+seg('to',[['midnight','Midnight'],['day','24h after start'],['bed','Bedtime']])+'</div></div>'+(view.to==='bed'?'<div class="vrow"><span>Bedtime</span><input id="f-bed" type="time" aria-label="Bedtime" value="'+view.bed+'"></div>':''):'')+
  '<div class="acts"><button type="button" data-a="settings">Back</button><button type="button" data-a="close">Close</button></div>'}
 function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000;l.hidden=!ok()||!startMs()||!(n>=0&&n<=48);l.style.left=at?at.pad+n/48*at.used+'px':(n/48*100)+'%'}
