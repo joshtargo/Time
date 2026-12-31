@@ -232,6 +232,11 @@ body.timetop .foot.clock{order:-1;margin:0 0 4px}
 #stowl .sh em{color:var(--ink,#fff)}
 #stowl .sh button.nm{background:none;border:0;padding:0;margin:0;min-width:0;min-height:44px;align-self:stretch;text-align:left;font:inherit;color:inherit;border-radius:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;width:100%;justify-content:flex-start}
 #dlg #stowl .sh button.nm{padding:0;background:none;border:0}
+#dlg .vrow.bedrow{display:flex;align-items:center;justify-content:flex-start;gap:6px}
+#dlg .bedrow input{width:64px;flex:none;height:44px;padding:0 4px;margin:0;text-align:center;font-size:18px}
+#dlg .bedrow button{width:64px;flex:none;height:44px;font-weight:700}
+#dlg .acts.vacts #b-peek{margin-right:auto}
+#dlg .acts.vacts #b-peek{margin:0 auto 0 0}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -352,6 +357,7 @@ const rowsIcon=r=>[4,2,4,2].map((n,row)=>Array.from({length:n},(_,k)=>'M'+(Math.
 const WR=[['fill','M2 5h5v5H2zM9.5 5h5v5h-5zM17 5h5v5h-5zM2 14h5v5H2z','Fill the first row, then wrap'],['even','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z','Even rows']];
 const blockPx=()=>Math.round(document.querySelector('.row .boxes button')?.getBoundingClientRect().width||34);
 $('dlg').addEventListener('close',()=>{$('dlg').classList.remove('peek');vaOpen=wrOpen=coOpen=trOpen=tpOpen=false});
+function bedRow(){const[h,m]=view.bed.split(':').map(Number);return '<div class="vrow bedrow"><input id="f-bh" type="number" inputmode="numeric" min="1" max="12" aria-label="Bedtime hour" value="'+(h%12||12)+'"><b>:</b><input id="f-bm" type="number" inputmode="numeric" min="0" max="59" aria-label="Bedtime minutes" value="'+pad(m)+'"><button type="button" id="b-ap" data-a="bedap" aria-label="Switch AM or PM">'+(h<12?'AM':'PM')+'</button></div>'}
 function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="button" id="v-'+k+'-'+v+'" data-a="vset" data-v="'+k+':'+v+'" aria-pressed="'+(String(view[k])===v)+'"'+(label?' aria-label="'+label+'"':'')+'>'+t+'</button>').join(''),chk=(k,t)=>'<label class="vchk"><input type="checkbox" id="v-'+k+'" data-a="vflip" data-v="'+k+'"'+(view[k]?' checked':'')+'> '+t+'</label>',row=(t,x)=>'<div class="vrow"><span>'+t+'</span><div>'+x+'</div></div>',
  icon=p=>'<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="'+p+'"/></svg>';
  return '<h2 id="dlgh" tabindex="-1" autofocus>Display settings</h2>'+row('','<button type="button" id="fs-less" data-a="fsize" data-v="-1" aria-label="Smaller labels">−</button><b class="prev lprev">label</b><button type="button" id="fs-more" data-a="fsize" data-v="1" aria-label="Larger labels">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="la-'+v+'" data-a="labside" data-v="'+v+'" aria-label="Names on the '+t+'" aria-pressed="'+(!!view.lr===(v==='r'))+'">'+icon(p)+'</button>').join('')+''+'<span class="vawrap">'+'<button type="button" id="va-cur" data-a="vaopen" aria-label="Name position: top, middle or bottom" aria-expanded="'+vaOpen+'">'+icon(VA.find(x=>x[0]===view.va)[1])+'</button>'+(vaOpen?'<span class="vacol">'+VA.map(([v,p,t])=>'<button type="button" id="va-'+v+'" data-a="vaset" data-v="'+v+'" aria-label="Names at the '+t+'" aria-pressed="'+(view.va===v)+'">'+icon(p)+'</button>').join('')+'</span>':'')+'</span>'+'<i class="sp"></i></span>')+
@@ -359,8 +365,8 @@ function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="
   chk('tlon','Show timeline')+(view.tlon?'<div class="vrow tlrow"><span class="vawrap"><button type="button" id="tr-cur" data-a="tropen" aria-label="Timeline rows" aria-expanded="'+trOpen+'">'+icon(trIcon(view.trows))+'</button>'+(trOpen?'<span class="vacol two">'+[['1','One 24 hour row'],['2','Two 12 hour rows']].map(([v,t])=>'<button type="button" id="tr-'+v+'" data-a="trset" data-v="'+v+'" aria-label="'+t+'" aria-pressed="'+(view.trows===v)+'">'+icon(trIcon(v))+'</button>').join('')+'</span>':'')+'</span>'+[['hideb','Hide done blocks'],['hidet','Hide done tasks']].map(([k,t])=>'<button type="button" id="v-'+k+'" data-a="vflip" data-v="'+k+'" aria-pressed="'+view[k]+'">'+t+'</button>').join('')+'</div>':'')+
   chk('times','Show times')+
     (view.times?'<div class="vrow wrap four"><div><span class="vawrap"><button type="button" id="tp-cur" data-a="tpopen" aria-label="Times at the top or bottom" aria-expanded="'+tpOpen+'">'+icon(VA[view.timepos==='top'?0:2][1])+'</button>'+(tpOpen?'<span class="vacol two">'+[['top',0,'Times at the top'],['bottom',2,'Times at the bottom']].map(([v,n,t])=>'<button type="button" id="tp-'+v+'" data-a="tpset" data-v="'+v+'" aria-label="'+t+'" aria-pressed="'+(view.timepos===v)+'">'+icon(VA[n][1])+'</button>').join('')+'</span>':'')+'</span>'+[['start','Day start'],['since','Since check'],['now','Now'],['left','Remaining']].map(([k,t])=>'<button type="button" id="v-'+k+'" data-a="vflip" data-v="'+k+'" aria-pressed="'+view[k]+'">'+t+'</button>').join('')+'</div></div>':'')+
- (view.times&&view.left?'<div class="vrow wrap"><span>Time remaining counts to</span><div>'+seg('to',[['midnight','Midnight'],['day','24h after start'],['bed','Bedtime']])+'</div></div>'+(view.to==='bed'?'<div class="vrow bedrow"><input id="f-bed" type="time" aria-label="Bedtime" value="'+view.bed+'"></div>':''):'')+
- '<div class="acts"><button type="button" data-a="settings">Back</button><button type="button" id="b-peek" data-a="peek">'+($('dlg').classList.contains('peek')?'Exit preview':'Preview')+'</button><button type="button" data-a="close">Close</button></div>'}
+ (view.times&&view.left?'<div class="vrow wrap"><span>Time remaining counts to</span><div>'+seg('to',[['midnight','Midnight'],['day','24h after start'],['bed','Bedtime']])+'</div></div>'+(view.to==='bed'?bedRow():''):'')+
+ '<div class="acts vacts"><button type="button" id="b-peek" data-a="peek">'+($('dlg').classList.contains('peek')?'Exit preview':'Preview')+'</button><button type="button" class="go" data-a="close">Save</button><button type="button" data-a="vcancel">Cancel</button></div>'}
 let tl={n:48,lead:0};
 function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000-tl.lead;l.hidden=!ok()||!startMs()||!(tl.n>0&&n>=0&&n<=tl.n);if(!at)return;const two=at.R===2,row=two&&n>at.N?1:0;
  l.style.left=at.pad+(two?Math.min(at.used,(n-row*at.N)*at.cell):n/tl.n*at.used)+'px';l.style.top=two?6+row*36+'px':'';l.style.bottom=two?'auto':'';l.style.height=two?'34px':''}
@@ -406,11 +412,12 @@ const counts=b=>Object.fromEntries(live().filter(i=>b[i.id]?.length).map(i=>[i.i
 const act={
  start_at:()=>{dl={k:'start',id:'',val:startAt()};sheet()},
  boxalign:v=>{main={...main,boxRight:v==='r'};save('settings/main',main);render();if(dl?.k==='view'){sheet();$('ba-'+v).focus()}},
- settings:()=>{dl={k:'set',id:''};sheet()},view:()=>{dl={k:'view',id:''};sheet()},
+ settings:()=>{dl={k:'set',id:''};sheet()},view:()=>{dl={k:'view',id:'',was:{view:{...view},box:!!main.boxRight}};sheet()},vcancel:()=>{const w=dl?.was;dl=null;sheet();if(!w)return;if(!!main.boxRight!==w.box){main={...main,boxRight:w.box};save('settings/main',main)}setView(w.view)},
  vset:v=>{const[k,x]=v.split(':');setView({[k]:k==='top'?x==='true':x});sheet();$('v-'+k+'-'+x)?.focus()},vflip:k=>{setView({[k]:!view[k]});sheet();$('v-'+k)?.focus()},
  stow:v=>{saveItem({...items[v],stow:true});render()},sedit:v=>{act.item(v);dl.back='stow';keep()},stowlist:()=>{dl={k:'stow',id:''};sheet()},stowflip:v=>{saveItem({...items[v],stow:!items[v].stow});render();sheet();$('stowflip-'+v)?.focus()},tlflip:v=>{saveItem({...items[v],hide:!items[v].hide});render();sheet();$('tlflip-'+v)?.focus()},
  stowfree:()=>{main={...main,stowFree:!main.stowFree};save('settings/main',main);render();if(dl?.k==='stow'){sheet();$('stowfree-free')?.focus()}},
  tpopen:()=>{tpOpen=!tpOpen;vaOpen=wrOpen=coOpen=trOpen=false;sheet();$('tp-cur')?.focus()},tpset:v=>{tpOpen=false;setView({timepos:v});sheet();$('tp-cur')?.focus()},
+ bedap:()=>{const[h,m]=view.bed.split(':').map(Number);setView({bed:pad((h+12)%24)+':'+pad(m)});sheet();$('b-ap')?.focus()},
  tropen:()=>{trOpen=!trOpen;vaOpen=wrOpen=coOpen=false;sheet();$('tr-cur')?.focus()},trset:v=>{trOpen=false;setView({trows:v});sheet();$('tr-cur')?.focus()},
  wropen:()=>{wrOpen=!wrOpen;vaOpen=coOpen=false;sheet();$('wr-cur')?.focus()},wrset:v=>{wrOpen=false;setView({wr:v});sheet();$('wr-cur')?.focus()},
  vaopen:()=>{wrOpen=coOpen=false;vaOpen=!vaOpen;sheet();$('va-cur')?.focus()},vaset:v=>{vaOpen=false;setView({va:v});sheet();$('va-cur')?.focus()},
@@ -448,7 +455,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&
 document.addEventListener('change',e=>{if(e.target.id==='s-start'&&e.target.value&&ok()){days[now]={...(days[now]||{}),t0:new Date(now+'T'+e.target.value).getTime()};return put(cur())}
 if(e.target.id==='s-tpl'&&e.target.value&&ok())act.load(e.target.value)});
 $('dlg').addEventListener('close',()=>{dl=null;fit();keep()});
-$('dlg').addEventListener('input',e=>{if(!dl)return;if(e.target.id==='f-bed'&&e.target.value)setView({bed:e.target.value});if(e.target.id==='f-start')dl.val=e.target.value;if(e.target.id==='f-name')dl.name=e.target.value;if(e.target.id==='f-amt')dl.amt=e.target.value;keep()});
+$('dlg').addEventListener('focusin',e=>{if(e.target.id==='f-bh'||e.target.id==='f-bm')e.target.select()});
+$('dlg').addEventListener('change',e=>{if(e.target.id==='f-bh'||e.target.id==='f-bm')sheet()});
+$('dlg').addEventListener('input',e=>{if(!dl)return;if(e.target.id==='f-bh'||e.target.id==='f-bm'){const h=$('f-bh').value,m=$('f-bm').value;if(h!==''&&m!==''&&+h>=1&&+h<=12&&+m>=0&&+m<=59)setView({bed:pad(+h%12+($('b-ap').textContent==='PM'?12:0))+':'+pad(+m)})}if(e.target.id==='f-start')dl.val=e.target.value;if(e.target.id==='f-name')dl.name=e.target.value;if(e.target.id==='f-amt')dl.amt=e.target.value;keep()});
 $('dlg').addEventListener('submit',e=>{e.preventDefault();if(!dl||!ok())return;const d=dl,name=(d.name||'').trim();
  if(d.k==='start'){const v=$('f-start').value;if(!v)return;dl=null;sheet();days[now]={...(days[now]||{}),t0:new Date(now+'T'+v).getTime()};put(cur());return render()}
  if(d.k==='amt'){const b=cur(),room=48-used(b)+(b[d.id]?.length||0),n=Math.max(0,Math.round((+d.amt||0)*2));setN(b,d.id,Math.min(n,room));put(b);if(n>room)toast('Only '+hrs(room)+' fit in the day')}
