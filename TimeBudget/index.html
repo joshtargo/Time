@@ -292,6 +292,7 @@ body.timetop .foot.clock{margin:0 0 8px}
 #dlg #stowl .sh>.nm,#dlg #stowl .sh>span:not(.hdl){font-size:15px}
 #dlg #stowl .sh>em{font-size:15px;margin-left:5px}
 #dlg #stowl .sh.head>*{display:none}
+#grid::before{content:'';position:absolute;left:0;right:0;top:6px;height:var(--sh,34px);background:#1d1d21;border-radius:8px;pointer-events:none}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -370,7 +371,7 @@ function snapBars(){const g=$('grid'),r=g.getBoundingClientRect(),p=devicePixelR
  g.style.display=view.tlon?'':'none';g.style.paddingBottom=R===2?'42px':'';
  for(let gap=Math.max(1,Math.round(p));gap<=Math.round(2.5*p);gap++){const w=Math.floor((W-(N-1)*gap)/N),rest=W-N*w-(N-1)*gap;if(w>0&&(!best||rest<best.rest||(rest===best.rest&&Math.abs(gap-2*p)<Math.abs(best.gap-2*p))))best={w,gap,rest}}
  if(!best||!I.length)return null;const wide=W/N/p>=11,gap=wide?Math.round(Math.min(4.5,W/N/p*.22)*p):best.gap+1,w=Math.max(1,Math.floor((W-(N-1)*gap)/N)),used=N*w+(N-1)*gap,pad=Math.ceil(r.left*p+Math.floor((W-used)/2))/p-r.left,c=g.querySelector('canvas')||g.appendChild(document.createElement('canvas')),H=Math.round(26*p),step=Math.round(36*p),rad=wide?Math.min(w/2,w*view.cr/100*1.6):0;
- c.width=used;c.height=H+(R-1)*step+Math.round(9*p);c.style.cssText='position:absolute;top:10px;left:'+pad+'px;width:'+used/p+'px;height:'+c.height/p+'px';
+ g.style.setProperty('--sh',(H+(R-1)*step)/p+8+'px');c.width=used;c.height=H+(R-1)*step+Math.round(9*p);c.style.cssText='position:absolute;top:10px;left:'+pad+'px;width:'+used/p+'px;height:'+c.height/p+'px';
  const x=c.getContext('2d');I.forEach((i,k)=>{i.style.visibility='hidden';x.fillStyle=i.style.getPropertyValue('--c')||'#3d3d43';const X=(k%N)*(w+gap),Y=Math.floor(k/N)*step;x.save();x.beginPath();x.roundRect?x.roundRect(X,Y,w,H,rad):x.rect(X,Y,w,H);x.clip();x.fillRect(X,Y,w,H);
   if(!i.style.getPropertyValue('--c')&&k+1<=(Date.now()-startMs())/1800000-tl.lead){x.fillStyle='#fff';const h=Math.round(2*p);x.fillRect(X,Y+H-h,w,h)}x.restore()});
  return{pad,used:used/p,N,R,cell:(w+gap)/p}}
