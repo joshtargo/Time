@@ -122,6 +122,14 @@ body.botnames .row .lab,body.botnames .free span{padding-top:2px;padding-bottom:
 #dlg.peek>:not(.acts),#dlg.peek .acts>:not(#b-peek){opacity:.05;pointer-events:none}
 #dlg.peek #b-peek{box-shadow:0 0 0 2px var(--ink)}
 body:not(.topnames) .row .lab,body:not(.topnames) .free span{width:var(--lw,86px);white-space:nowrap;overflow-wrap:normal}
+/* colour bar: full row height, always on the left */
+.row,.free{position:relative}.row::before,.free::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--c,#fff)}
+body .row .lab,body .free span{border-left:0!important;border-right:0!important;padding-left:10px}
+body.labr .row .lab,body.labr .free span{padding-left:0}
+body.labr:not(.topnames) .row .boxes,body.labr:not(.topnames) .free .boxes{padding-left:6px}
+/* names above or below: as much room past a descender as over a capital */
+body.topnames:not(.botnames) .row .lab,body.topnames:not(.botnames) .free span{padding-top:3px;padding-bottom:calc(5px + .24em)}
+body.botnames .row .lab,body.botnames .free span{padding-top:3px;padding-bottom:.24em}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
