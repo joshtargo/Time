@@ -282,6 +282,9 @@ body.timetop .foot.clock{order:-1;margin:0 0 4px}
 #dlg .vrow.bedrow>button{flex:0 0 34px;width:34px;height:40px;background:none;font-size:15px;font-weight:600}
 #dlg .vrow.bedrow>b{min-width:0;width:8px}
 #dlg .vrow.bedrow>button{min-width:0;width:34px;padding:0;min-height:40px}
+body:not(.kb) .boxes button:focus-visible{outline:0}
+body.timetop .foot.clock{margin:0 0 8px}
+#grid #list>.row,#grid #list>.free,#list .row,#list .free{margin-bottom:4px}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -515,6 +518,8 @@ document.addEventListener('pointermove',e=>{if(!sdrag||e.pointerId!==sdrag.p)ret
  for(let o;(o=el.previousElementSibling)&&o.dataset.sid&&e.clientY<(box(o).top+box(o).bottom)/2;)el.parentNode.insertBefore(o,el.nextSibling);bandAt()});
 const sdrop=e=>{if(!sdrag||e.pointerId!==sdrag.p)return;sdrag.row.classList.remove('drag');sdrag.band.remove();sdrag=null;reorder(srows().map(r=>r.dataset.sid));render()};
 document.addEventListener('pointerup',sdrop);document.addEventListener('pointercancel',sdrop);
+document.addEventListener('keydown',e=>{if(e.key==='Tab'||e.key.startsWith('Arrow'))document.body.classList.add('kb')},true);
+document.addEventListener('pointerdown',()=>document.body.classList.remove('kb'),true);
 $('dlg').addEventListener('input',e=>{if(!dl)return;if(e.target.id==='f-bh'||e.target.id==='f-bm'){const h=$('f-bh').value,m=$('f-bm').value;if(h!==''&&m!==''&&+h>=1&&+h<=12&&+m>=0&&+m<=59)setView({bed:pad(+h%12+($('b-ap').textContent==='PM'?12:0))+':'+pad(+m)})}if(e.target.id==='f-start')dl.val=e.target.value;if(e.target.id==='f-name')dl.name=e.target.value;if(e.target.id==='f-amt')dl.amt=e.target.value;keep()});
 $('dlg').addEventListener('submit',e=>{e.preventDefault();if(!dl||!ok())return;const d=dl,name=(d.name||'').trim();
  if(d.k==='start'){const v=$('f-start').value;if(!v)return;dl=null;sheet();days[now]={...(days[now]||{}),t0:new Date(now+'T'+v).getTime()};put(cur());return render()}
