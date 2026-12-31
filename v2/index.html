@@ -320,7 +320,14 @@ const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})
 const VK='time-budget-view';let view={fs:1,bs:1,cr:15,wr:'even',lr:false,va:'m',start:true,now:true,left:true,since:true,to:'day',bed:'23:00',tlon:true,times:true,timepos:'bottom',trows:'1',hidet:false,hideb:false};
 try{view={...view,...JSON.parse(localStorage.getItem(VK)||'{}')}}catch(e){}
 function applyView(){if(view.top){view.va='t'}delete view.top;document.body.style.setProperty('--fs',view.fs);document.body.style.setProperty('--cr',view.cr+'%');document.body.classList.toggle('topnames',view.va!=='m');document.body.classList.toggle('botnames',view.va==='b');document.body.classList.toggle('labr',!!view.lr);document.body.classList.toggle('timetop',view.timepos==='top');document.body.dataset.va=view.va}
-function setView(o){view={...view,...o};try{localStorage.setItem(VK,JSON.stringify(view))}catch(e){}applyView();render()}
+const LOCAL=['fs','bs','sync','top'],sharedView=()=>Object.fromEntries(Object.entries(view).filter(([k])=>!LOCAL.includes(k)).sort());
+const fresh=(()=>{try{return !localStorage.getItem(VK)}catch(e){return false}})();
+const keepView=()=>{try{localStorage.setItem(VK,JSON.stringify(view))}catch(e){}};
+const sameDisp=()=>main.disp&&Object.entries(sharedView()).every(([k,v])=>main.disp[k]===v);
+function pushView(){if(!view.sync||!ok()||sameDisp())return;main={...main,disp:sharedView()};save('settings/main',main)}
+/* take the shared setup; a brand new device ticks the box by itself */
+function pullView(){if(!main.disp)return;if(view.sync===undefined&&fresh)view.sync=true;if(!view.sync||sameDisp())return;view={...view,...main.disp};keepView();applyView();if(dl?.k==='view')setTimeout(sheet)}
+function setView(o){const on=o.sync===true&&!view.sync;view={...view,...o};if(on&&main.disp)view={...view,...main.disp};keepView();applyView();pushView();render()}
 const span=ms=>{const m=Math.max(0,Math.floor(ms/60000));return Math.floor(m/60)+'h '+pad(m%60)+'m'};
 function left(){const n=Date.now();if(view.to==='midnight'){const d=new Date();d.setHours(24,0,0,0);return span(d-n+59999)}
  if(view.to==='bed'){const d=new Date(startMs()),[h,m]=view.bed.split(':');d.setHours(+h,+m,0,0);if(d<=startMs())d.setDate(d.getDate()+1);return span(d-n+59999)}
@@ -353,6 +360,7 @@ function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="
   chk('times','Show times')+
     (view.times?'<div class="vrow wrap four"><div><span class="vawrap"><button type="button" id="tp-cur" data-a="tpopen" aria-label="Times at the top or bottom" aria-expanded="'+tpOpen+'">'+icon(VA[view.timepos==='top'?0:2][1])+'</button>'+(tpOpen?'<span class="vacol two">'+[['top',0,'Times at the top'],['bottom',2,'Times at the bottom']].map(([v,n,t])=>'<button type="button" id="tp-'+v+'" data-a="tpset" data-v="'+v+'" aria-label="'+t+'" aria-pressed="'+(view.timepos===v)+'">'+icon(VA[n][1])+'</button>').join('')+'</span>':'')+'</span>'+[['start','Day start'],['since','Since check'],['now','Now'],['left','Remaining']].map(([k,t])=>'<button type="button" id="v-'+k+'" data-a="vflip" data-v="'+k+'" aria-pressed="'+view[k]+'">'+t+'</button>').join('')+'</div></div>':'')+
  (view.times&&view.left?'<div class="vrow wrap"><span>Time remaining counts to</span><div>'+seg('to',[['midnight','Midnight'],['day','24h after start'],['bed','Bedtime']])+'</div></div>'+(view.to==='bed'?'<div class="vrow bedrow"><input id="f-bed" type="time" aria-label="Bedtime" value="'+view.bed+'"></div>':''):'')+
+ chk('sync','Sync display settings')+
  '<div class="acts"><button type="button" data-a="settings">Back</button><button type="button" id="b-peek" data-a="peek">'+($('dlg').classList.contains('peek')?'Exit preview':'Preview')+'</button><button type="button" data-a="close">Close</button></div>'}
 let tl={n:48,lead:0};
 function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000-tl.lead;l.hidden=!ok()||!startMs()||!(tl.n>0&&n>=0&&n<=tl.n);if(!at)return;const two=at.R===2,row=two&&n>at.N?1:0;
@@ -569,7 +577,7 @@ const tick=()=>{const t=today();if(t!==now){now=t;render()}};
 addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(pend).forEach(pump);else{tick();tickLog()}});
 async function boot(d){h=self.claude?.hot;applyView();render();setInterval(tick,60000);setInterval(tickLog,10000);setTimeout(()=>{slow=1;note()},10000);
  db=self.claude?.use?await claude.use('db').catch(()=>null):localDb();if(store)startSync();if(!db){dead='Saved data is not available here. Sign in to Claude and open this page again.';return render()}
- let back=d?.v===2?d.dl:null;const got=()=>{if(ok()&&!Object.keys(items).length)seed();if(ok()&&!main.sleepFree)freeSleep();render();if(back&&ok()){dl=back;back=null;if(!dl.id||items[dl.id]||dl.k==='tpl')sheet();else dl=null}};
+ let back=d?.v===2?d.dl:null;const got=()=>{if(ok()&&!Object.keys(items).length)seed();if(ok()&&!main.sleepFree)freeSleep();if(ok())pullView();render();if(back&&ok()){dl=back;back=null;if(!dl.id||items[dl.id]||dl.k==='tpl')sheet();else dl=null}};
  const list=(q,name,o,f)=>{const seen={};for(const s of q.docs){seen[s.id]=1;if(!lock(name+'/'+s.id))o[s.id]=f(s)}if(!q.metadata.fromCache){for(const k in o)if(!seen[k]&&!lock(name+'/'+k))delete o[k];ready[name]=1}got()};
  db.collection('items').onSnapshot(q=>list(q,'items',items,s=>({...s.data(),id:s.id})),die);
  db.collection('days').where('date','>=','0000').onSnapshot(q=>list(q,'days',days,s=>copy(s.data())),die);
