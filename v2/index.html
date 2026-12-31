@@ -130,6 +130,7 @@ body.labr:not(.topnames) .row .boxes,body.labr:not(.topnames) .free .boxes{paddi
 body.topnames:not(.botnames) .row .lab,body.topnames:not(.botnames) .free span{padding-top:3px;padding-bottom:calc(3px + .24em)}
 body.botnames .row .lab,body.botnames .free span{padding-top:3px;padding-bottom:.24em}
 #dlg #wr-cur{width:36px}.vacol.two{top:-23px}
+#dlg #wr-cur svg,#dlg .vacol.two svg{fill:currentColor;stroke:none}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -231,7 +232,7 @@ function clockCells(){const cell=(l,id,v)=>'<div><small>'+l+'</small><span id="'
 function tickClock(){for(const[id,f]of[['t-now',()=>hm(Date.now())],['t-left',left],['t-since',lastGap]]){const e=$(id);if(e)e.textContent=f()}}
 const VA=[['t','M5 4h14M12 20V9M8 13l4-4 4 4','top'],['m','M4 12h16M12 3v5M9 6l3 3 3-3M12 21v-5M9 18l3-3 3 3','middle'],['b','M5 20h14M12 4v11M8 11l4 4 4-4','bottom']];
 let vaOpen=false,wrOpen=false;
-const WR=[['even','M3 9h4v6H3zM10 9h4v6h-4zM17 9h4v6h-4z','Even rows'],['fill','M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z','Fill the first row, then wrap']];
+const WR=[['fill','M2 5h5v5H2zM9.5 5h5v5h-5zM17 5h5v5h-5zM2 14h5v5H2z','Fill the first row, then wrap'],['even','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z','Even rows']];
 const blockPx=()=>Math.round(document.querySelector('.row .boxes button')?.getBoundingClientRect().width||34);
 $('dlg').addEventListener('close',()=>$('dlg').classList.remove('peek'));
 function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="button" id="v-'+k+'-'+v+'" data-a="vset" data-v="'+k+':'+v+'" aria-pressed="'+(String(view[k])===v)+'"'+(label?' aria-label="'+label+'"':'')+'>'+t+'</button>').join(''),row=(t,x)=>'<div class="vrow"><span>'+t+'</span><div>'+x+'</div></div>',
