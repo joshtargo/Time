@@ -1,6 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Time rescue</title>
 <style>body{background:#000;color:#fff;font:18px/1.4 system-ui,sans-serif;margin:16px}button{font:inherit;font-weight:700;width:100%;padding:14px;margin:6px 0;border:0;border-radius:10px;background:#5b8cff;color:#000}h1{font-size:22px}h2{font-size:18px;margin:18px 0 6px}li{margin:2px 0}small,.q{color:#aaa}</style>
-<h1>What is saved on this device</h1><p class="q">This page only reads. It does not sync or change your data.</p>
+<h1>What is saved on this device</h1><p class="q">Nothing changes unless you tap Restore.</p>
+<div id="rs"></div>
 <button id="dl">Save a backup file</button><div id="out"></div>
 <script>
 const raw=localStorage.getItem('time-budget')||'',$=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -15,4 +16,22 @@ function show(title,text){if(!text)return'';let D;try{D=JSON.parse(text)}catch(e
 const backup=localStorage.getItem('time-budget-backup');
 $('out').innerHTML=(show('Current copy',raw)||'<p>No data found in this browser.</p>')+show('Older backup',backup)+'<p class="q">Sync account linked: '+(localStorage.getItem('time-budget-sync')?'yes':'no')+(kept?'<br>Safety copy kept.':'')+'</p>';
 $('dl').onclick=()=>{const all=Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('time-budget')).map(k=>[k,localStorage.getItem(k)])),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(all)],{type:'application/json'}));a.download='time-budget-rescue.json';document.body.appendChild(a);a.click();a.remove()};
+
+/* one-time repair of the 31 Dec overwrite: half hours per activity, as last recorded on 30 Dec */
+const PLAN={my8v554w6upq:2,my8v5qi6zmlj:4,my8vuddc4kgf:3,my8v5xygxnse:8,my8veq8yi3r5:9,my8v3emveovv:0,my8v5jiw7vc2:4,my8v68vaww0w:4,my9ee6t5n4a2:0,sleep:14};
+const DONE={my8v554w6upq:2,my8vuddc4kgf:1,sleep:14};
+const OTHER=['myaakkz5o1h4','myaakkz52s9v','myaakkz5jyjx','myaakkz52yzu','myaakkz5qfv9','myaakkz55l1w'];
+(()=>{let D;try{D=JSON.parse(localStorage.getItem('time-budget')||'')}catch(e){return}
+ if(!D['items/my8v554w6upq'])return;
+ const names=Object.keys(PLAN).filter(id=>D['items/'+id]).map(id=>'<li>'+esc(D['items/'+id].name)+' <small>'+PLAN[id]/2+'h</small></li>').join('');
+ $('rs').innerHTML='<h2>Restore this</h2><ul>'+names+'</ul><button id="go" style="background:#3ddc84">Restore my setup</button>';
+ $('go').onclick=()=>{localStorage.setItem('time-budget-before-restore',localStorage.getItem('time-budget'));
+  const now=Date.now(),order=Object.keys(PLAN);
+  order.forEach((id,k)=>{const i=D['items/'+id];if(i)D['items/'+id]={...i,gone:false,order:k+1,end:id==='sleep',_u:now}});
+  OTHER.forEach(id=>{const i=D['items/'+id];if(i)D['items/'+id]={...i,gone:true,_u:now}});
+  const n=Object.fromEntries(order.filter(id=>PLAN[id]).map(id=>[id,PLAN[id]])),blocks=done=>Object.fromEntries(Object.entries(n).map(([id,c])=>[id,Array.from({length:c},(_,k)=>k<done(id,c)?1:0)])),budget=Object.fromEntries(Object.entries(n).map(([id,c])=>[id,c*30]));
+  for(const[day,done]of[['2026-12-30',(id,c)=>c],['2026-12-31',id=>DONE[id]||0]]){const d=D['days/'+day];if(d)D['days/'+day]={...d,blocks:blocks(done),budget,tpl:'restored',_u:now}}
+  const m=D['settings/main']||{};D['settings/main']={...m,templates:[...(m.templates||[]).filter(t=>t.id!=='restored'),{id:'restored',name:'Restored day',n}],_u:now};
+  localStorage.setItem('time-budget',JSON.stringify(D));
+  $('rs').innerHTML='<h2>Restored</h2><p><a href="../v2/" style="color:#3ddc84;font-size:22px">Open Time</a></p>';$('out').innerHTML=''}})();
 </script></html>
