@@ -271,6 +271,9 @@ body.timetop .foot.clock{order:-1;margin:0 0 4px}
 #dlg .vrow.bedrow>button{box-sizing:border-box;flex:0 0 60px;width:60px;height:44px;margin:0;padding:0;font-size:16px}
 #dlg #stowl{grid-template-columns:24px fit-content(108px) 40px 22px 1fr 44px 44px;column-gap:4px}
 #dlg #stowl .sh>.hdl{width:24px}
+#dlg #stowl{position:relative}
+#dlg #stowl>.band{position:absolute;left:-6px;right:-6px;background:rgba(255,255,255,.14);border-radius:10px;pointer-events:none}
+#dlg #stowl .sh.drag>*{filter:none}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -496,12 +499,13 @@ $('dlg').addEventListener('focusin',e=>{if(e.target.id==='f-bh'||e.target.id==='
 $('dlg').addEventListener('change',e=>{if(e.target.id==='f-bh'||e.target.id==='f-bm')sheet()});
 let sdrag=null;
 const srows=()=>[...document.querySelectorAll('#stowl .sh[data-sid]')],box=r=>r.querySelector('.hdl').getBoundingClientRect();
-$('dlg').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-sh]');if(!h||!ok())return;e.preventDefault();sdrag={p:e.pointerId,row:h.closest('.sh')};sdrag.row.classList.add('drag')});
+$('dlg').addEventListener('pointerdown',e=>{const h=e.target.closest('[data-sh]');if(!h||!ok())return;e.preventDefault();sdrag={p:e.pointerId,row:h.closest('.sh'),band:document.createElement('div')};sdrag.row.classList.add('drag');sdrag.band.className='band';$('stowl').appendChild(sdrag.band);bandAt()});
+function bandAt(){const h=sdrag.row.querySelector('.hdl');sdrag.band.style.top=(h.offsetTop-3)+'px';sdrag.band.style.height=(h.offsetHeight+6)+'px'}
 document.addEventListener('pointermove',e=>{if(!sdrag||e.pointerId!==sdrag.p)return;const el=sdrag.row;
  /* move the neighbours past the held row, so the held handle never leaves the page */
  for(let o;(o=el.nextElementSibling)&&o.dataset.sid&&e.clientY>(box(o).top+box(o).bottom)/2;)el.parentNode.insertBefore(o,el);
- for(let o;(o=el.previousElementSibling)&&o.dataset.sid&&e.clientY<(box(o).top+box(o).bottom)/2;)el.parentNode.insertBefore(o,el.nextSibling)});
-const sdrop=e=>{if(!sdrag||e.pointerId!==sdrag.p)return;sdrag.row.classList.remove('drag');sdrag=null;reorder(srows().map(r=>r.dataset.sid));render()};
+ for(let o;(o=el.previousElementSibling)&&o.dataset.sid&&e.clientY<(box(o).top+box(o).bottom)/2;)el.parentNode.insertBefore(o,el.nextSibling);bandAt()});
+const sdrop=e=>{if(!sdrag||e.pointerId!==sdrag.p)return;sdrag.row.classList.remove('drag');sdrag.band.remove();sdrag=null;reorder(srows().map(r=>r.dataset.sid));render()};
 document.addEventListener('pointerup',sdrop);document.addEventListener('pointercancel',sdrop);
 $('dlg').addEventListener('input',e=>{if(!dl)return;if(e.target.id==='f-bh'||e.target.id==='f-bm'){const h=$('f-bh').value,m=$('f-bm').value;if(h!==''&&m!==''&&+h>=1&&+h<=12&&+m>=0&&+m<=59)setView({bed:pad(+h%12+($('b-ap').textContent==='PM'?12:0))+':'+pad(+m)})}if(e.target.id==='f-start')dl.val=e.target.value;if(e.target.id==='f-name')dl.name=e.target.value;if(e.target.id==='f-amt')dl.amt=e.target.value;keep()});
 $('dlg').addEventListener('submit',e=>{e.preventDefault();if(!dl||!ok())return;const d=dl,name=(d.name||'').trim();
