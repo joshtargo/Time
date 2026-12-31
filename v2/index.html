@@ -242,6 +242,17 @@ body.timetop .foot.clock{order:-1;margin:0 0 4px}
 #dlg form .acts.end button{margin:0}
 #dlg form .acts.end,#dlg .acts.end{justify-content:flex-end;gap:8px}
 #dlg form .acts.end>[data-a=close]:last-child,#dlg .acts.end>[data-a]:last-child{margin-left:0}
+#dlg #stowl{display:grid;grid-template-columns:fit-content(130px) 40px 26px 1fr 44px 44px;column-gap:8px;row-gap:6px;align-items:center}
+#dlg #stowl .sh,#dlg #stowl .sh.head{display:contents}
+#dlg #stowl .sh>.nm,#dlg #stowl .sh>span:first-child{grid-column:1;justify-self:stretch;margin-right:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dlg #stowl .sh>i{grid-column:2;width:40px;height:40px;border-radius:9px;margin:0}
+#dlg #stowl .sh>em{grid-column:3}
+#dlg #stowl .sh>.eyeb:nth-last-child(2),#dlg #stowl .head>small:nth-last-child(2){grid-column:5}
+#dlg #stowl .sh>.eyeb:last-child,#dlg #stowl .head>small:last-child{grid-column:6}
+#dlg #stowl .sh>b{display:none}
+#dlg #stowl .head>span{display:none}
+#dlg #stowl .head>small{text-align:center}
+#dlg #stowl .sh>.eyeb{width:44px;min-width:0;height:44px;padding:0;justify-self:center;display:flex;align-items:center;justify-content:center}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -402,7 +413,7 @@ const keep=()=>h?.snapshot?.(()=>({v:2,dl}));
 function settingsView(){const b=cur(),T=tpls(),sel=T.find(t=>t.id===days[now]?.tpl)||T.find(t=>same(t,b));return (store?user?'<div class="who"><span>Logged in as<br><b>'+esc(user.email||'')+'</b></span><button type="button" id="b-out" data-a="signout">Log out</button></div>':'<div class="who"><button type="button" id="b-in" data-a="signin">Sign in with Google</button></div>':'')+(syncErr?'<p class="quiet">'+esc(syncErr)+'</p>':'')+'<h2 id="dlgh" tabindex="-1" autofocus>Menu</h2><div class="picks"><button type="button" id="b-new" data-a="newday">New day</button><button type="button" id="b-add" data-a="item" data-v="">Add activity</button><button type="button" id="b-tpl" data-a="'+(sel?'tedit':'tnew')+'" data-v="'+(sel?sel.id:'')+'">Template: '+(sel?esc(sel.name)+(same(sel,b)?'':' (changed)'):'None')+'</button><button type="button" id="b-view" data-a="view">Display settings<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3zM12 16v4M8 20h8"/></svg></button><button type="button" id="b-log" data-a="log">Log</button>'+(view.start&&view.times?'':'<button type="button" id="b-start2" data-a="start_at">Start time</button>')+''+'<button type="button" id="b-csv" data-a="export">Export CSV</button>'+(document.fullscreenEnabled?'<button type="button" id="b-fs" data-a="fs">'+(document.fullscreenElement?'Exit full screen':'Full screen')+'</button>':'')+'</div><div class="acts"><button type="button" data-a="close">Close</button></div>'}
 function sheet(){const g=$('dlg');if(!dl)return g.close();
  if(dl.k==='stow'){const eye=(act,id,on,what,nm)=>'<button type="button" class="eyeb" id="'+act+'-'+id+'" data-a="'+act+'" data-v="'+id+'" aria-pressed="'+on+'" aria-label="'+nm+' in '+what+'">'+(act==='tlflip'?barsIcon(on):eyeIcon(on))+'</button>',bk=cur(),line=(c,nm,a,b,n,id)=>'<div class="sh" style="--c:'+c+'">'+(id?'<button type="button" class="nm" id="sn-'+id+'" data-a="sedit" data-v="'+id+'">'+nm+'</button>':'<span>'+nm+'</span>')+'<i></i><em title="blocks">'+n+'</em>'+a+b+'</div>';
-  g.innerHTML='<h2 id="dlgh" tabindex="-1" autofocus>Visibility</h2><div id="stowl"><div class="sh head"><span></span><small>Timeline</small><small>List</small></div>'+tasks().map(i=>line(i.color,esc(i.name),eye('tlflip',i.id,!i.hide,'timeline',esc(i.name)),eye('stowflip',i.id,!i.stow,'the task list',esc(i.name)),(bk[i.id]||[]).length,i.id)).join('')+line('#fff','Unallocated','<b></b>',eye('stowfree','free',!main.stowFree,'the task list','Unallocated'),48-used(bk))+'</div><div class="acts"><button type="button" data-a="close">Close</button></div>';if(!g.open)g.showModal();return}
+  g.innerHTML='<h2 id="dlgh" tabindex="-1" autofocus>Visibility</h2><div id="stowl"><div class="sh head"><span></span><small>Timeline</small><small>List</small></div>'+tasks().map(i=>line(i.color,esc(i.name),eye('tlflip',i.id,!i.hide,'timeline',esc(i.name)),eye('stowflip',i.id,!i.stow,'the task list',esc(i.name)),(bk[i.id]||[]).length,i.id)).join('')+line('#fff','Unallocated','<b></b>',eye('stowfree','free',!main.stowFree,'the task list','Unallocated'),48-used(bk))+'</div><div class="acts end"><button type="button" class="go" data-a="close">Save</button><button type="button" data-a="scancel">Cancel</button></div>';if(!g.open)g.showModal();return}
  if(dl.k==='log'){g.innerHTML=logView();if(!g.open)g.showModal();return}
  if(dl.k==='view'){g.innerHTML=viewSheet();if(!g.open)g.showModal();return}
  if(dl.k==='set'){g.innerHTML=settingsView();if(!g.open)g.showModal();return}
@@ -422,7 +433,7 @@ const act={
  boxalign:v=>{main={...main,boxRight:v==='r'};save('settings/main',main);render();if(dl?.k==='view'){sheet();$('ba-'+v).focus()}},
  settings:()=>{dl={k:'set',id:''};sheet()},view:()=>{dl={k:'view',id:'',was:{view:{...view},box:!!main.boxRight}};sheet()},vcancel:()=>{const w=dl?.was;dl=null;sheet();if(!w)return;if(!!main.boxRight!==w.box){main={...main,boxRight:w.box};save('settings/main',main)}setView(w.view)},
  vset:v=>{const[k,x]=v.split(':');setView({[k]:k==='top'?x==='true':x});sheet();$('v-'+k+'-'+x)?.focus()},vflip:k=>{setView({[k]:!view[k]});sheet();$('v-'+k)?.focus()},
- stow:v=>{saveItem({...items[v],stow:true});render()},sedit:v=>{act.item(v);dl.back='stow';keep()},stowlist:()=>{dl={k:'stow',id:''};sheet()},stowflip:v=>{saveItem({...items[v],stow:!items[v].stow});render();sheet();$('stowflip-'+v)?.focus()},tlflip:v=>{saveItem({...items[v],hide:!items[v].hide});render();sheet();$('tlflip-'+v)?.focus()},
+ stow:v=>{saveItem({...items[v],stow:true});render()},sedit:v=>{const was=dl.was;act.item(v);dl.back='stow';dl.was=was;keep()},stowlist:()=>{dl={k:'stow',id:'',was:{items:copy(items),free:!!main.stowFree}};sheet()},scancel:()=>{const w=dl?.was;dl=null;sheet();if(!w)return;for(const id in w.items){const o=w.items[id];if(JSON.stringify(items[id])!==JSON.stringify(o))saveItem({...o,gone:!!o.gone})}if(!!main.stowFree!==w.free){main={...main,stowFree:w.free};save('settings/main',main)}render()},stowflip:v=>{saveItem({...items[v],stow:!items[v].stow});render();sheet();$('stowflip-'+v)?.focus()},tlflip:v=>{saveItem({...items[v],hide:!items[v].hide});render();sheet();$('tlflip-'+v)?.focus()},
  stowfree:()=>{main={...main,stowFree:!main.stowFree};save('settings/main',main);render();if(dl?.k==='stow'){sheet();$('stowfree-free')?.focus()}},
  tpopen:()=>{tpOpen=!tpOpen;vaOpen=wrOpen=coOpen=trOpen=false;sheet();$('tp-cur')?.focus()},tpset:v=>{tpOpen=false;setView({timepos:v});sheet();$('tp-cur')?.focus()},
  bedap:()=>{const[h,m]=view.bed.split(':').map(Number);setView({bed:pad((h+12)%24)+':'+pad(m)});sheet();$('b-ap')?.focus()},
@@ -447,7 +458,7 @@ const act={
  ro:()=>{ro=!ro;chosen.clear();render()},left:v=>{saveItem({...items[v],right:false});render()},right:v=>{saveItem({...items[v],right:true});render()},
  fs:()=>(dl=null,sheet(),document.fullscreenElement)?document.exitFullscreen():document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>toast('Full screen is blocked here. Try it in Chrome')),
  item:v=>{const i=v?it(v):null;dl={k:'item',id:v,end:!!i?.end,hide:!!i?.hide,name:i?.name||'',color:i?.color||freeCol()};sheet()},col:v=>{dl.color=v;dl.chart=false;sheet();$('f-sw').focus()},tlhide:()=>{dl.hide=!dl.hide;sheet();$('f-hide').focus()},just:v=>{dl.end=v==='r';sheet();$('j-'+v).focus()},chart:()=>{dl.chart=!dl.chart;sheet()},color:v=>{act.item(v);dl.chart=true;sheet()},
- gone:()=>{const i=items[dl.id],back=dl.back;dl=null;sheet();saveItem({...i,gone:true});render();if(back){dl={k:back,id:''};sheet()}toast('Removed '+i.name,()=>{saveItem({...i,gone:false});render()})},
+ gone:()=>{const i=items[dl.id],back=dl.back,was=dl.was;dl=null;sheet();saveItem({...i,gone:true});render();if(back){dl={k:back,id:'',was};sheet()}toast('Removed '+i.name,()=>{saveItem({...i,gone:false});render()})},
  load:v=>{const t=tpls().find(t=>t.id===v),old=cur(),was=days[now]?.tpl||'',b={};for(const i of live())if(t.n[i.id]){const d=(old[i.id]||[]).filter(x=>x).length;b[i.id]=zeros(t.n[i.id]).map((_,k)=>k<d?1:0)}
   put(b,v);toast('Using '+t.name,()=>put(old,was))},
  tnew:()=>{dl={k:'tpl',id:'',name:''};sheet()},tedit:v=>{dl={k:'tpl',id:v,name:tpls().find(t=>t.id===v).name};sheet()},
@@ -456,13 +467,13 @@ const act={
  tdel:()=>{const old=tpls(),v=dl.id;dl=null;sheet();saveMain(old.filter(t=>t.id!==v));toast('Template deleted',()=>saveMain(old))},
  rename:v=>{act.item(v);$('f-name').select()},
  tpick:()=>{dl={k:'pick',id:''};sheet()},pickt:v=>{dl=null;sheet();act.load(v)},
- close:()=>{dl=dl?.back?{k:dl.back,id:''}:null;sheet()},undo:()=>{$('toast').hidden=true;undoFn?.();undoFn=null},
+ close:()=>{dl=dl?.back?{k:dl.back,id:'',was:dl.was}:null;sheet()},undo:()=>{$('toast').hidden=true;undoFn?.();undoFn=null},
  retry:()=>{for(const p of Object.keys(failed)){pend[p]=failed[p];delete failed[p];pump(p)}note()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled&&(ok()||['close','retry'].includes(b.dataset.a)))act[b.dataset.a](b.dataset.v,b)});
 document.addEventListener('change',e=>{if(e.target.id==='s-start'&&e.target.value&&ok()){days[now]={...(days[now]||{}),t0:new Date(now+'T'+e.target.value).getTime()};return put(cur())}
 if(e.target.id==='s-tpl'&&e.target.value&&ok())act.load(e.target.value)});
-$('dlg').addEventListener('close',()=>{dl=null;fit();keep()});
+$('dlg').addEventListener('close',()=>{if($('dlg').open)return;dl=null;fit();keep()});
 $('dlg').addEventListener('focusin',e=>{if(e.target.id==='f-bh'||e.target.id==='f-bm')e.target.select()});
 $('dlg').addEventListener('change',e=>{if(e.target.id==='f-bh'||e.target.id==='f-bm')sheet()});
 $('dlg').addEventListener('input',e=>{if(!dl)return;if(e.target.id==='f-bh'||e.target.id==='f-bm'){const h=$('f-bh').value,m=$('f-bm').value;if(h!==''&&m!==''&&+h>=1&&+h<=12&&+m>=0&&+m<=59)setView({bed:pad(+h%12+($('b-ap').textContent==='PM'?12:0))+':'+pad(+m)})}if(e.target.id==='f-start')dl.val=e.target.value;if(e.target.id==='f-name')dl.name=e.target.value;if(e.target.id==='f-amt')dl.amt=e.target.value;keep()});
@@ -473,7 +484,7 @@ $('dlg').addEventListener('submit',e=>{e.preventDefault();if(!dl||!ok())return;c
  else if(d.k==='item'){d.id?saveItem({...it(d.id),name,color:d.color,end:d.end,hide:d.hide}):addItem(name,d.color,d.end,d.hide)}
  else if(d.id){const old=tpls();saveMain(old.map(t=>t.id===d.id?{...t,name,n:counts(cur())}:t));put(cur(),d.id);toast('Template saved',()=>saveMain(old))}
  else{const id=uid();saveMain([...tpls(),{id,name,n:counts(cur())}]);put(cur(),id)}
- dl=null;sheet();render();if(d.back){dl={k:d.back,id:''};sheet()}});
+ dl=null;sheet();render();if(d.back){dl={k:d.back,id:'',was:d.was};sheet()}});
 /* tap a task name or empty part of a row to drop the selection there */
 document.addEventListener('click',e=>{if(skip){skip=false;e.stopPropagation();return}if(!chosen.size||e.target.closest('.boxes button,.eye,#stowbar,.ctl,#selbar,.foot'))return;const r=e.target.closest('.row,.free');if(r){e.stopPropagation();moveSel(r.dataset.id)}},true);
 /* long press a box to start selecting */
