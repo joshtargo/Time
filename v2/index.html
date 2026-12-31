@@ -274,6 +274,13 @@ body.timetop .foot.clock{order:-1;margin:0 0 4px}
 #dlg #stowl{position:relative}
 #dlg #stowl>.band{position:absolute;left:-6px;right:-6px;background:rgba(255,255,255,.14);border-radius:10px;pointer-events:none}
 #dlg #stowl .sh.drag>*{filter:none}
+#dlg .three button{flex:1 1 0}
+#dlg .vrow.bedrow{box-sizing:border-box;width:calc((100% - 12px)/3);min-width:96px;height:44px;margin:-6px 0 0 auto;padding:0 3px;gap:0;justify-content:center;background:#3a3a40;border-radius:8px}
+#dlg .vrow.bedrow>input{flex:0 0 22px;width:22px;height:40px;border:0;border-radius:4px;background:none;font-size:15px;font-weight:600;line-height:40px}
+#dlg .vrow.bedrow>b{width:6px;text-align:center;font-size:15px}
+#dlg .vrow.bedrow>button{flex:0 0 34px;width:34px;height:40px;background:none;font-size:15px;font-weight:600}
+#dlg .vrow.bedrow>b{min-width:0;width:8px}
+#dlg .vrow.bedrow>button{min-width:0;width:34px;padding:0;min-height:40px}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
