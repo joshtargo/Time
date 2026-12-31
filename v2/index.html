@@ -160,7 +160,7 @@ const startAt=()=>startMs()?new Date(startMs()).toTimeString().slice(0,5):'';
 /* widths are worked out in device pixels; the few left over are split between the two ends */
 function snapBars(){const g=$('grid'),r=g.getBoundingClientRect(),p=devicePixelRatio||1,W=Math.floor(r.width*p),I=g.querySelectorAll(':scope>i');let best;
  for(let gap=Math.max(1,Math.round(p));gap<=Math.round(2.5*p);gap++){const w=Math.floor((W-47*gap)/48),rest=W-48*w-47*gap;if(w>0&&(!best||rest<best.rest||(rest===best.rest&&Math.abs(gap-2*p)<Math.abs(best.gap-2*p))))best={w,gap,rest}}
- if(!best||!I.length)return null;const{w,gap}=best,used=48*w+47*gap,pad=Math.ceil(r.left*p+Math.floor(best.rest/2))/p-r.left,c=g.querySelector('canvas')||g.appendChild(document.createElement('canvas')),H=Math.round(26*p);
+ if(!best||!I.length)return null;const gap=best.gap+1,w=Math.max(1,Math.floor((W-47*gap)/48)),used=48*w+47*gap,pad=Math.ceil(r.left*p+Math.floor((W-used)/2))/p-r.left,c=g.querySelector('canvas')||g.appendChild(document.createElement('canvas')),H=Math.round(26*p);
  c.width=used;c.height=H;c.style.cssText='position:absolute;top:4px;left:'+pad+'px;width:'+used/p+'px;height:'+H/p+'px';
  const x=c.getContext('2d');I.forEach((i,k)=>{i.style.visibility='hidden';x.fillStyle=i.style.getPropertyValue('--c')||'#3d3d43';x.fillRect(k*(w+gap),0,w,H)});
  return{pad,used:used/p}}
