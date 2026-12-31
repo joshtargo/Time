@@ -396,7 +396,7 @@ function size(){const b=document.body,c=b.classList;c.remove('sized');let n=8;
  n=Math.max(1,Math.min(8,Math.floor((w+3)/(z0*.9+3))));
  const fill=Math.floor((w-3*(n-1))/n),z=fill<=z0*1.2?fill:z0;
  b.style.setProperty('--bx',z+'px');b.style.setProperty('--n',n);c.add('sized');return n}
-function lay(){const N=size();for(const el of document.querySelectorAll('.boxes')){const b=[...el.querySelectorAll(':scope>button')],rows=Math.ceil(b.length/N),fill=view.wr==='fill';let k=0;
+function lay(){const N=size();for(const el of document.querySelectorAll('.boxes')){const b=[...el.querySelectorAll(':scope>button,:scope>i.peek')],rows=Math.ceil(b.length/N),fill=view.wr==='fill';let k=0;
  for(let r=0;r<rows;r++){const c=fill?Math.min(N,b.length-k):Math.floor(b.length/rows)+(r<b.length%rows?1:0);b.slice(k,k+c).forEach((x,j)=>x.style.gridColumnStart=j?'':main.boxRight?N+1-c:1);k+=c}}}
 new MutationObserver(()=>{const b=document.querySelector('#dlg [data-v="to:bed"]'),i=$('f-bed');if(b&&i){i.style.marginLeft=0;i.style.marginLeft=Math.max(0,b.getBoundingClientRect().left-i.getBoundingClientRect().left)+'px'}}).observe($('dlg'),{childList:true,subtree:true});
 new MutationObserver(lay).observe($('view'),{childList:true,subtree:true});lay();
