@@ -88,8 +88,8 @@ label{display:block;margin:12px 0;font-weight:500}label input{display:block;widt
 .logh{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:7px;min-height:40px;padding:0 12px;background:var(--pan);font-size:15px}#since{font-variant-numeric:tabular-nums}#logl{list-style:none;margin:4px 0 0;padding:0;font-size:14px}#logl li{display:flex;align-items:center;gap:8px;padding:5px 12px;border-bottom:1px solid var(--pan)}#logl time{width:68px;flex:none;color:var(--soft)}#logl i{flex:none;width:12px;height:12px;border-radius:3px;background:var(--c)}#logl span{flex:1}#logl em{font-style:normal;color:var(--soft)}
 #toast{position:fixed;inset:auto 16px 20px;margin:auto;max-width:420px;background:var(--ink);color:#19191b;border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;min-height:56px}#toast[hidden]{display:none}#toast button{background:none}
 .row .lab,.free span{font-size:calc(12.5px*var(--fs,1));overflow-wrap:anywhere}.row .lab,.free span{width:calc(86px*min(var(--fs,1),1.25))}
-.foot.clock{flex-wrap:wrap;justify-content:flex-end}.foot.clock>button:not(#b-set),.foot.clock>div{flex:1 0 auto}.foot.clock small{font-size:calc(12px*var(--fs,1))}.foot.clock span{font-size:calc(16px*var(--fs,1))}
-#dlg button,#dlg input,#dlg .vrow,#dlg li,#dlg label,#dlg a{font-size:calc(15px*min(var(--fs,1),1.25))}
+.foot.clock{flex-wrap:wrap;justify-content:flex-end}.foot.clock>button:not(#b-set),.foot.clock>div{flex:1 0 auto}.foot.clock small{font-size:12px}.foot.clock span{font-size:16px}
+#dlg button,#dlg input,#dlg .vrow,#dlg li,#dlg label,#dlg a{font-size:15px}
 .vrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.vrow>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.vrow.wrap{display:block}.vrow.wrap>span{display:block;margin-bottom:6px}.vrow.wrap>div{justify-content:flex-start}
 #dlg .vrow button{min-height:44px;min-width:44px;padding:0 12px;display:grid;place-items:center}#dlg .vrow button[aria-pressed=true]{background:var(--ink,#fff);color:var(--bg,#000)}.vrow b{min-width:52px;text-align:center}
 body.topnames .row,body.topnames .free{flex-direction:column;align-items:stretch;gap:2px;padding:3px 4px 5px 0}
@@ -99,6 +99,9 @@ body.topnames.boxr .boxes{justify-content:end}
 #grid{padding-top:10px;padding-bottom:6px;margin-bottom:0}#nowline{top:6px;bottom:2px}
 .who{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:14px}.who span{flex:1;min-width:0;overflow-wrap:anywhere}.who #b-out{flex:none;width:auto}.who #b-in{flex:1}
 #dlg .acts>[data-a=close]:last-child{margin-left:auto}
+body.sized .row .boxes,body.sized .free .boxes{grid-template-columns:repeat(var(--n),var(--bx));justify-content:start;align-content:center}body.sized.boxr .row .boxes,body.sized.boxr .free .boxes{justify-content:end}
+#dlg .vrow.four>div{flex-wrap:nowrap;gap:4px}#dlg .vrow.four button{flex:1 1 auto;min-width:0;padding:0 4px;white-space:nowrap;font-size:14px}
+#dlg .vrow.wrap{max-width:none;margin:0 0 10px;padding:0}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -184,7 +187,7 @@ addEventListener('resize',()=>tickNow());
 const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 /* what is left of the 24 hours that began at the start time */
 /* how this device shows things; not part of the synced data */
-const VK='time-budget-view';let view={fs:1,top:false,start:true,now:true,left:true,since:true,to:'day',bed:'23:00'};
+const VK='time-budget-view';let view={fs:1,bs:1,top:false,start:true,now:true,left:true,since:true,to:'day',bed:'23:00'};
 try{view={...view,...JSON.parse(localStorage.getItem(VK)||'{}')}}catch(e){}
 function applyView(){document.body.style.setProperty('--fs',view.fs);document.body.classList.toggle('topnames',!!view.top)}
 function setView(o){view={...view,...o};try{localStorage.setItem(VK,JSON.stringify(view))}catch(e){}applyView();render()}
@@ -200,10 +203,11 @@ function clockCells(){const cell=(l,id,v)=>'<div><small>'+l+'</small><span id="'
 function tickClock(){for(const[id,f]of[['t-now',()=>hm(Date.now())],['t-left',left],['t-since',lastGap]]){const e=$(id);if(e)e.textContent=f()}}
 function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="button" id="v-'+k+'-'+v+'" data-a="vset" data-v="'+k+':'+v+'" aria-pressed="'+(String(view[k])===v)+'"'+(label?' aria-label="'+label+'"':'')+'>'+t+'</button>').join(''),row=(t,x)=>'<div class="vrow"><span>'+t+'</span><div>'+x+'</div></div>',
  icon=p=>'<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="'+p+'"/></svg>';
- return '<h2 id="dlgh" tabindex="-1" autofocus>Display</h2>'+row('Text size','<button type="button" id="fs-less" data-a="fsize" data-v="-1" aria-label="Smaller text">−</button><b>'+Math.round(view.fs*100)+'%</b><button type="button" id="fs-more" data-a="fsize" data-v="1" aria-label="Larger text">+</button>')+
+ return '<h2 id="dlgh" tabindex="-1" autofocus>Display</h2>'+row('Label size','<button type="button" id="fs-less" data-a="fsize" data-v="-1" aria-label="Smaller labels">−</button><b>'+Math.round(view.fs*100)+'%</b><button type="button" id="fs-more" data-a="fsize" data-v="1" aria-label="Larger labels">+</button>')+
+ row('Block size','<button type="button" id="bs-less" data-a="bsize" data-v="-1" aria-label="Smaller blocks">−</button><b>'+Math.round(view.bs*100)+'%</b><button type="button" id="bs-more" data-a="bsize" data-v="1" aria-label="Larger blocks">+</button>')+
  row('Names',seg('top',[['false','Beside'],['true','Above']]))+
  row('Boxes',[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="ba-'+v+'" data-a="boxalign" data-v="'+v+'" aria-label="Boxes on the '+t+'" aria-pressed="'+(!!main.boxRight===(v==='r'))+'">'+icon(p)+'</button>').join(''))+
- '<div class="vrow wrap"><span>Bottom row</span><div>'+[['start','Started'],['now','Now'],['left','Time left'],['since','Since check']].map(([k,t])=>'<button type="button" id="v-'+k+'" data-a="vflip" data-v="'+k+'" aria-pressed="'+view[k]+'">'+t+'</button>').join('')+'</div></div>'+
+ '<div class="vrow wrap four"><span>Bottom row</span><div>'+[['start','Started'],['now','Now'],['left','Time left'],['since','Since check']].map(([k,t])=>'<button type="button" id="v-'+k+'" data-a="vflip" data-v="'+k+'" aria-pressed="'+view[k]+'">'+t+'</button>').join('')+'</div></div>'+
  (view.left?'<div class="vrow wrap"><span>Time left counts to</span><div>'+seg('to',[['midnight','Midnight'],['day','24h after start'],['bed','Bedtime']])+'</div></div>'+(view.to==='bed'?'<div class="vrow"><span>Bedtime</span><input id="f-bed" type="time" aria-label="Bedtime" value="'+view.bed+'"></div>':''):'')+
  '<div class="acts"><button type="button" data-a="settings">Back</button><button type="button" data-a="close">Close</button></div>'}
 function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000;l.hidden=!ok()||!startMs()||!(n>=0&&n<=48);l.style.left=at?at.pad+n/48*at.used+'px':(n/48*100)+'%'}
@@ -248,6 +252,7 @@ const act={
  boxalign:v=>{main={...main,boxRight:v==='r'};save('settings/main',main);render();if(dl?.k==='view'){sheet();$('ba-'+v).focus()}},
  settings:()=>{dl={k:'set',id:''};sheet()},view:()=>{dl={k:'view',id:''};sheet()},
  vset:v=>{const[k,x]=v.split(':');setView({[k]:k==='top'?x==='true':x});sheet();$('v-'+k+'-'+x)?.focus()},vflip:k=>{setView({[k]:!view[k]});sheet();$('v-'+k)?.focus()},
+ bsize:d=>{setView({bs:Math.round(Math.min(1.6,Math.max(.6,view.bs+d*.1))*10)/10});sheet();$('bs-'+(d>0?'more':'less')).focus()},
  fsize:d=>{setView({fs:Math.round(Math.min(1.6,Math.max(.9,view.fs+d*.1))*10)/10});sheet();$('fs-'+(d>0?'more':'less')).focus()},
  newday:()=>{dl=null;sheet();const old=copy(days[now]||{date:now}),was=cur(),b=cur();for(const k in b)b[k]=zeros(b[k].length);const t=Date.now(),any=Object.values(was).some(a=>a.some(Boolean));days[now]={...(days[now]||{}),t0:t,ev:[...(days[now]?.ev||[]),{t,a:'new day'}],rounds:[...(days[now]?.rounds||[]),...(any?[{t,blocks:was}]:[])]};put(b);toast('New day started',()=>{const c=days[now];days[now]={...old,t0:old.t0||0,taps:old.taps||[],rounds:old.rounds||[],blocks:c.blocks,ev:[...(c.ev||[]),{t:Date.now(),a:'undo new day'}]};put(was,old.tpl||'')})},
  look:()=>{main={...main,drain:!main.drain};save('settings/main',main);render()},
@@ -327,8 +332,13 @@ function slot(el,dy){let d=$('slot');if(!d){d=document.createElement('div');d.id
  d.style.cssText='left:'+(r.left+scrollX)+'px;top:'+(r.top-dy+scrollY)+'px;width:'+r.width+'px;height:'+r.height+'px';d.style.borderRadius=getComputedStyle(el).borderRadius}
 function seed(){const b={};[['Eat',4,'#ff8a3d'],['Work',16,'#5b8cff'],['Drive',2,'#ffdc1f'],['Chores',4,'#3ddc84'],['Free time',4,'#f45ee0'],['Gym',2,'#ff5252'],['Sleep',16,'#85868c']].forEach(([name,n,color],k)=>{const id=name==='Sleep'?'sleep':uid();saveItem({id,name,color,order:k+1});b[id]=zeros(n)});put(b)}
 /* eight boxes to a line; longer tasks split evenly, any extra on the upper lines */
-function lay(){for(const el of document.querySelectorAll('.boxes')){const b=[...el.querySelectorAll(':scope>button')],rows=Math.ceil(b.length/8);let k=0;
- for(let r=0;r<rows;r++){const c=Math.floor(b.length/rows)+(r<b.length%rows?1:0);b.slice(k,k+c).forEach((x,j)=>x.style.gridColumnStart=j?'':main.boxRight?9-c:1);k+=c}}}
+/* block size is relative to the size that fills the row; bigger blocks mean fewer per line */
+function size(){const c=document.body.classList;c.remove('sized');const el=document.querySelector('.row .boxes');let n=8;
+ if(el&&view.bs!==1){const w=el.clientWidth-parseFloat(getComputedStyle(el).paddingLeft),z=Math.floor(Math.min((w-21)/8,view.top?38:99)*view.bs);
+  if(z>0){n=Math.max(1,Math.min(8,Math.floor((w+3)/(z+3))));document.body.style.setProperty('--bx',z+'px');document.body.style.setProperty('--n',n);c.add('sized')}}
+ return n}
+function lay(){const N=size();for(const el of document.querySelectorAll('.boxes')){const b=[...el.querySelectorAll(':scope>button')],rows=Math.ceil(b.length/N);let k=0;
+ for(let r=0;r<rows;r++){const c=Math.floor(b.length/rows)+(r<b.length%rows?1:0);b.slice(k,k+c).forEach((x,j)=>x.style.gridColumnStart=j?'':main.boxRight?N+1-c:1);k+=c}}}
 new MutationObserver(lay).observe($('view'),{childList:true,subtree:true});lay();
 /* reordering: neighbours move around the dragged row, so the finger never loses it */
 function reorder(ids){ids.forEach((id,k)=>{if(items[id].order!==k+1)saveItem({...items[id],order:k+1})})}
