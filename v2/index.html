@@ -116,6 +116,10 @@ body[data-va=b]:not(.topnames) .row .lab,body[data-va=b]:not(.topnames) .free sp
 body.botnames .row,body.botnames .free{flex-direction:column-reverse}
 body.botnames .row .lab,body.botnames .free span{padding-top:2px;padding-bottom:3px}
 #dlg #va-cur{flex:none;width:36px;margin-right:-39px}
+#dlg #b-peek{margin-left:auto}
+#dlg.peek{background:transparent;box-shadow:none}#dlg.peek::backdrop{background:transparent}
+#dlg.peek>:not(.acts),#dlg.peek .acts>:not(#b-peek){opacity:.05;pointer-events:none}
+#dlg.peek #b-peek{box-shadow:0 0 0 2px var(--ink)}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -218,6 +222,7 @@ function tickClock(){for(const[id,f]of[['t-now',()=>hm(Date.now())],['t-left',le
 const VA=[['t','M5 4h14M12 20V9M8 13l4-4 4 4','top'],['m','M4 12h16M12 3v5M9 6l3 3 3-3M12 21v-5M9 18l3-3 3 3','middle'],['b','M5 20h14M12 4v11M8 11l4 4 4-4','bottom']];
 let vaOpen=false;
 const blockPx=()=>Math.round(document.querySelector('.row .boxes button')?.getBoundingClientRect().width||34);
+$('dlg').addEventListener('close',()=>$('dlg').classList.remove('peek'));
 function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="button" id="v-'+k+'-'+v+'" data-a="vset" data-v="'+k+':'+v+'" aria-pressed="'+(String(view[k])===v)+'"'+(label?' aria-label="'+label+'"':'')+'>'+t+'</button>').join(''),row=(t,x)=>'<div class="vrow"><span>'+t+'</span><div>'+x+'</div></div>',
  icon=p=>'<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="'+p+'"/></svg>';
  return '<h2 id="dlgh" tabindex="-1" autofocus>Display</h2>'+row('','<button type="button" id="fs-less" data-a="fsize" data-v="-1" aria-label="Smaller labels">−</button><b class="prev lprev">label</b><button type="button" id="fs-more" data-a="fsize" data-v="1" aria-label="Larger labels">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="la-'+v+'" data-a="labside" data-v="'+v+'" aria-label="Names on the '+t+'" aria-pressed="'+(!!view.lr===(v==='r'))+'">'+icon(p)+'</button>').join('')+''+'<button type="button" id="va-cur" data-a="vaopen" aria-label="Name position: top, middle or bottom" aria-expanded="'+vaOpen+'">'+icon(VA.find(x=>x[0]===view.va)[1])+'</button>'+'</span>')+
@@ -225,7 +230,7 @@ function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="
  row('','<button type="button" id="bs-less" data-a="bsize" data-v="-1" aria-label="Smaller blocks">−</button><b class="prev"><i class="bprev" style="width:'+blockPx()+'px;height:'+blockPx()+'px"></i></b><button type="button" id="bs-more" data-a="bsize" data-v="1" aria-label="Larger blocks">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="ba-'+v+'" data-a="boxalign" data-v="'+v+'" aria-label="Boxes on the '+t+'" aria-pressed="'+(!!main.boxRight===(v==='r'))+'">'+icon(p)+'</button>').join('')+'</span>')+
   '<div class="vrow wrap four"><span>Bottom row</span><div>'+[['start','Day start'],['since','Since check'],['now','Now'],['left','Remaining']].map(([k,t])=>'<button type="button" id="v-'+k+'" data-a="vflip" data-v="'+k+'" aria-pressed="'+view[k]+'">'+t+'</button>').join('')+'</div></div>'+
  (view.left?'<div class="vrow wrap"><span>Time remaining counts to</span><div>'+seg('to',[['midnight','Midnight'],['day','24h after start'],['bed','Bedtime']])+'</div></div>'+(view.to==='bed'?'<div class="vrow"><span>Bedtime</span><input id="f-bed" type="time" aria-label="Bedtime" value="'+view.bed+'"></div>':''):'')+
- '<div class="acts"><button type="button" data-a="settings">Back</button><button type="button" data-a="close">Close</button></div>'}
+ '<div class="acts"><button type="button" data-a="settings">Back</button><button type="button" id="b-peek" data-a="peek">'+($('dlg').classList.contains('peek')?'Exit preview':'Preview')+'</button><button type="button" data-a="close">Close</button></div>'}
 function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000;l.hidden=!ok()||!startMs()||!(n>=0&&n<=48);l.style.left=at?at.pad+n/48*at.used+'px':(n/48*100)+'%'}
 /* drawing */
 function note(){$('note').innerHTML=dead?esc(dead):Object.keys(failed).length?'Some changes were not saved. <button data-a="retry">Try again</button>':slow&&!ok()?'Still trying to reach your saved data.':temp}
@@ -269,6 +274,7 @@ const act={
  settings:()=>{dl={k:'set',id:''};sheet()},view:()=>{dl={k:'view',id:''};sheet()},
  vset:v=>{const[k,x]=v.split(':');setView({[k]:k==='top'?x==='true':x});sheet();$('v-'+k+'-'+x)?.focus()},vflip:k=>{setView({[k]:!view[k]});sheet();$('v-'+k)?.focus()},
  vaopen:()=>{vaOpen=!vaOpen;sheet();$('va-cur')?.focus()},vaset:v=>{vaOpen=false;setView({va:v});sheet();$('va-cur')?.focus()},
+ peek:()=>{const on=$('dlg').classList.toggle('peek');$('b-peek').textContent=on?'Exit preview':'Preview'},
  labside:v=>{setView({lr:v==='r'});sheet();$('la-'+v)?.focus()},
  bsize:d=>{setView({bs:Math.round(Math.min(1.6,Math.max(.6,view.bs+d*.1))*10)/10});sheet();$('bs-'+(d>0?'more':'less')).focus()},
  fsize:d=>{setView({fs:Math.round(Math.min(1.6,Math.max(.9,view.fs+d*.1))*10)/10});sheet();$('fs-'+(d>0?'more':'less')).focus()},
