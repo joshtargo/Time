@@ -425,9 +425,9 @@ function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="
 let tl={n:48,lead:0};
 /* height a one-line task row has on this device, whatever its block and text size */
 /* the strip behind the timeline: the bars plus one bar gap above and below */
-function fitStrip(at){const g=$('grid'),l=$('nowline'),h=at.tall+2*at.edge;g.style.paddingBottom=h-20+'px';if(l&&at.R===1){l.style.top='10px';l.style.bottom='auto';l.style.height=h+'px'}}
+function fitStrip(at){const g=$('grid'),l=$('nowline'),h=at.tall+2*at.edge;g.style.paddingBottom=h-20+'px';if(l&&at.R===1){l.style.top='9px';l.style.bottom='auto';l.style.height=h+2+'px'}}
 function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000-tl.lead;l.hidden=!ok()||!startMs()||!(tl.n>0&&n>=0&&n<=tl.n);if(!at)return;fitStrip(at);const two=at.R===2,row=two&&n>at.N?1:0;
- l.style.left=at.pad+(two?Math.min(at.used,(n-row*at.N)*at.cell):n/tl.n*at.used)+'px';if(two){l.style.top=10+row*36+'px';l.style.bottom='auto';l.style.height=26+2*at.edge+'px'}}
+ l.style.left=at.pad+(two?Math.min(at.used,(n-row*at.N)*at.cell):n/tl.n*at.used)+'px';if(two){l.style.top=9+row*36+'px';l.style.bottom='auto';l.style.height=28+2*at.edge+'px'}}
 /* drawing */
 function note(){$('note').innerHTML=dead?esc(dead):Object.keys(failed).length?'Some changes were not saved. <button data-a="retry">Try again</button>':slow&&!ok()?'Still trying to reach your saved data.':temp}
 const same=(t,b)=>live().every(i=>(t.n[i.id]||0)===(b[i.id]?.length||0));
