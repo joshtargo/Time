@@ -1,0 +1,18 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Time rescue</title>
+<style>body{background:#000;color:#fff;font:18px/1.4 system-ui,sans-serif;margin:16px}button{font:inherit;font-weight:700;width:100%;padding:14px;margin:6px 0;border:0;border-radius:10px;background:#5b8cff;color:#000}h1{font-size:22px}h2{font-size:18px;margin:18px 0 6px}li{margin:2px 0}small,.q{color:#aaa}</style>
+<h1>What is saved on this device</h1><p class="q">This page only reads. It does not sync or change your data.</p>
+<button id="dl">Save a backup file</button><div id="out"></div>
+<script>
+const raw=localStorage.getItem('time-budget')||'',$=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>]/g,c=>'&#'+c.charCodeAt(0)+';');
+/* keep an untouched copy first, under its own name */
+let kept=Object.keys(localStorage).filter(k=>k.startsWith('time-budget-rescue-')).sort()[0];
+if(!kept&&raw){kept='time-budget-rescue-'+Date.now();try{localStorage.setItem(kept,raw)}catch(e){kept=''}}
+const when=t=>t?new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'never synced';
+function show(title,text){if(!text)return'';let D;try{D=JSON.parse(text)}catch(e){return''}
+ const items=Object.entries(D).filter(([p])=>p.startsWith('items/')).map(([p,d])=>({...d,id:p.slice(6)})).sort((a,b)=>a.order-b.order),days=Object.keys(D).filter(p=>p.startsWith('days/')).sort(),day=D[days[days.length-1]]||{},T=D['settings/main']?.templates||[];
+ const row=i=>{const a=day.blocks?.[i.id]||[];return '<li>'+esc(i.name)+' <small>'+a.length/2+'h planned, '+a.filter(Boolean).length/2+'h done · '+when(i._u)+'</small></li>'};
+ return '<h2>'+title+'</h2><b>Activities</b><ul>'+items.filter(i=>!i.gone).map(row).join('')+'</ul><b>Marked removed</b><ul>'+(items.filter(i=>i.gone).map(row).join('')||'<li>none</li>')+'</ul><p>Templates: '+(T.map(t=>esc(t.name)).join(', ')||'none')+'<br>Days saved: '+days.length+'</p>'}
+const backup=localStorage.getItem('time-budget-backup');
+$('out').innerHTML=(show('Current copy',raw)||'<p>No data found in this browser.</p>')+show('Older backup',backup)+'<p class="q">Sync account linked: '+(localStorage.getItem('time-budget-sync')?'yes':'no')+(kept?'<br>Safety copy kept.':'')+'</p>';
+$('dl').onclick=()=>{const all=Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('time-budget')).map(k=>[k,localStorage.getItem(k)])),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(all)],{type:'application/json'}));a.download='time-budget-rescue.json';document.body.appendChild(a);a.click();a.remove()};
+</script></html>

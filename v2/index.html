@@ -358,15 +358,21 @@ function syncFail(e){syncErr=e.code==='permission-denied'?'Sync is blocked until
 function push(p){if(!linked)return;const d=copy(store.all()[p]);d._u=d._u||Date.now();cloud.doc('users/'+user.uid+'/'+p).set(d).then(()=>{syncErr=''}).catch(syncFail)}
 function take(p,r){const l=store.all()[p];if(!l||(r._u||0)>(l._u||0))store.put(p,joined(p,l,r))}
 /* first meeting of this device and account decides whose data wins; after that the newer change wins */
-function link(R){const L=store.all(),K='time-budget-sync',first=localStorage.getItem(K)!==user.uid,has=Object.keys(R).some(p=>p.startsWith('items/'));
+async function link(R){const L=store.all(),K='time-budget-sync',first=localStorage.getItem(K)!==user.uid,has=Object.keys(R).some(p=>p.startsWith('items/'));
+ const uid=user.uid;let pick='';if(first&&has&&!pristine(L)&&!pristine(R)){pick=await choose(R,L);if(user?.uid!==uid)return;if(!pick)return firebase.auth().signOut()}
  linked=true;const up=()=>Object.keys(store.all()).forEach(p=>{const d=store.all()[p];store.put(p,{...d,_u:Date.now()});push(p)});
- if(first&&has){if(pristine(L)||(!pristine(R)&&confirm('This device and your account both have data.\n\nOK: use the account data here.\nCancel: replace the account with this device.')))store.replace(R);
+ if(first&&has){if(pristine(L)||pick==='account')store.replace(R);
   else{up();for(const p in R)if(p.startsWith('items/')&&!L[p])cloud.doc('users/'+user.uid+'/'+p).set({...R[p],gone:true,_u:Date.now()}).catch(syncFail)}}
  else if(first)up();
  else for(const p of new Set([...Object.keys(L),...Object.keys(R)])){const l=store.all()[p],r=R[p];if(!r)push(p);else if(!l||(r._u||0)>(l._u||0))store.put(p,joined(p,l,r));else if((l._u||0)>(r._u||0))push(p)}
  localStorage.setItem(K,user.uid);toast('Synced')}
-function watch(){const got={};for(const c of['items','days','settings'])stops.push(cloud.collection('users/'+user.uid+'/'+c).onSnapshot({includeMetadataChanges:true},q=>{if(q.metadata.fromCache&&!linked)return;const R={};q.docs.forEach(s=>R[c+'/'+s.id]=s.data());
-  if(linked)for(const p in R)take(p,R[p]);else{got[c]=R;if(got.items&&got.days&&got.settings)link({...got.items,...got.days,...got.settings})}},syncFail))}
+/* which copy to keep, shown with enough detail to tell them apart */
+function choose(R,L){const what=/Android|iPhone|iPad/i.test(navigator.userAgent)?'phone':'computer',about=D=>{const v=Object.entries(D),n=v.filter(([p,d])=>p.startsWith('items/')&&!d.gone).length,c=v.reduce((k,[p,d])=>k+(p.startsWith('days/')?(d.taps||[]).filter(e=>e.v).length:0),0),t=Math.max(0,...v.map(([p,d])=>d._u||0));
+ return n+' activities, '+c+' checks'+(t?', last changed '+new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')};
+ return new Promise(done=>{const g=document.createElement('dialog');g.id='choose';g.innerHTML='<h2>Which data do you want to keep?</h2><p class="quiet">The other copy gets replaced.</p><div class="picks">'+[['account','Synced data (from your account)',about(R)],['device','Data on this '+what,about(L)]].map(([v,t,d])=>'<button type="button" data-pick="'+v+'"><b>'+t+'</b><br><small>'+d+'</small></button>').join('')+'<button type="button" data-pick="">Cancel and sign out</button></div>';
+  const end=v=>{g.remove();done(v)};g.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b)end(b.dataset.pick)});g.addEventListener('cancel',()=>end(''));document.body.appendChild(g);g.showModal()})}
+function watch(){const got={};let asked=false;for(const c of['items','days','settings'])stops.push(cloud.collection('users/'+user.uid+'/'+c).onSnapshot({includeMetadataChanges:true},q=>{if(q.metadata.fromCache&&!linked)return;const R={};q.docs.forEach(s=>R[c+'/'+s.id]=s.data());
+  if(linked)for(const p in R)take(p,R[p]);else{got[c]=R;if(got.items&&got.days&&got.settings&&!asked){asked=true;link({...got.items,...got.days,...got.settings})}}},syncFail))}
 function startSync(){const script=n=>new Promise((yes,no)=>{const e=document.createElement('script');e.src='https://www.gstatic.com/firebasejs/13.5.1/firebase-'+n+'-compat.js';e.onload=yes;e.onerror=no;document.head.appendChild(e)});
  (window.firebase?Promise.resolve():script('app').then(()=>Promise.all([script('auth'),script('firestore')]))).then(()=>{firebase.initializeApp(CFG);cloud=firebase.firestore();cloud.settings({ignoreUndefinedProperties:true,merge:true});
   firebase.auth().onAuthStateChanged(u=>{stops.forEach(f=>f());stops=[];linked=false;syncErr='';user=u;if(u)watch();if(dl?.k==='set')sheet()})}).catch(()=>{})}
