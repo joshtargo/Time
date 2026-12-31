@@ -209,7 +209,7 @@ function left(){const n=Date.now();if(view.to==='midnight'){const d=new Date();d
 const lastGap=()=>{const b=cur(),n=tasks().filter(x=>!x.end).reduce((a,x)=>a+(b[x.id]||[]).filter(Boolean).length,0),t=startMs()+n*18e5;return !startMs()||t>Date.now()?'0m':dur(Date.now()-t)};
 const toLabel=()=>({midnight:'To midnight',bed:'To bed',day:'Remaining'})[view.to];
 function clockCells(){const cell=(l,id,v)=>'<div><small>'+l+'</small><span id="'+id+'">'+v+'</span></div>';
- return (view.start?'<button id="b-start" data-a="start_at" aria-haspopup="dialog"><small>Started</small><span>'+hm(startMs())+'</span></button>':'')+(view.now?cell('Now','t-now',hm(Date.now())):'')+(view.left?cell(toLabel(),'t-left',left()):'')+(view.since?cell('Since check','t-since',lastGap()):'')}
+ return (view.start?'<button id="b-start" data-a="start_at" aria-haspopup="dialog"><small>Day start</small><span>'+hm(startMs())+'</span></button>':'')+(view.since?cell('Since check','t-since',lastGap()):'')+(view.now?cell('Now','t-now',hm(Date.now())):'')+(view.left?cell(toLabel(),'t-left',left()):'')}
 function tickClock(){for(const[id,f]of[['t-now',()=>hm(Date.now())],['t-left',left],['t-since',lastGap]]){const e=$(id);if(e)e.textContent=f()}}
 const VA=[['t','M5 4h14M12 20V9M8 13l4-4 4 4','top'],['m','M4 12h16M12 3v5M9 6l3 3 3-3M12 21v-5M9 18l3-3 3 3','middle'],['b','M5 20h14M12 4v11M8 11l4 4 4-4','bottom']];
 let vaOpen=false;
