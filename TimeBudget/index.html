@@ -292,9 +292,8 @@ body.timetop .foot.clock{margin:0 0 8px}
 #dlg #stowl .sh>.nm,#dlg #stowl .sh>span:not(.hdl){font-size:15px}
 #dlg #stowl .sh>em{font-size:15px;margin-left:5px}
 #dlg #stowl .sh.head>*{display:none}
-#grid::before{content:'';position:absolute;left:var(--nx,0px);right:0;top:4px;height:calc(var(--sh,34px) + 4px + var(--x,0px));background:var(--pan);pointer-events:none}
 #stowbar{flex-direction:column;align-items:flex-end}#logo{flex:none;margin-right:auto;align-self:center}.foot.clock #b-set{width:44px!important;height:44px;min-height:44px;align-self:center}#clockrow{margin-top:4px;display:flex;align-self:stretch;justify-content:flex-end;align-items:center;gap:4px}#stowbar .foot.clock{flex:1;min-width:0;margin:0;order:0}#b-clock{flex:none;display:grid;place-items:center;width:42px;height:44px;padding:0 7px 0 0;justify-items:end;border:0;background:none;color:var(--soft)}
-#stowbar{padding:0;align-items:stretch}#tools{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}#tools>button{flex:none;width:44px;height:44px;min-height:44px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;gap:2px;border:0;border-radius:10px;background:var(--key);color:var(--soft)}#tools #b-stow svg{width:22px;height:22px}main.wrap{padding-top:9px}.foot.clock #b-set{color:var(--soft)}#nowline{border-radius:0}#stowbar .foot.clock{flex-wrap:wrap}#b-end{background:var(--pan);font-weight:500}#stowbar .foot.clock>button:not(#b-set){flex:1 1 40%}#stowbar .foot.clock>div{flex:1 1 28%}body #list>.row,body #list>.free{padding-top:4px;padding-bottom:4px}body #list .row .lab,body #list .free span{color:var(--soft)}#stowbar .foot.clock{flex:none;margin:14px 0 0}
+#stowbar{padding:0;align-items:stretch}#tools{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}#tools>button{flex:none;width:44px;height:44px;min-height:44px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;gap:2px;border:0;border-radius:10px;background:var(--key);color:var(--soft)}#tools #b-stow svg{width:22px;height:22px}main.wrap{padding-top:9px}.foot.clock #b-set{color:var(--soft)}#nowline{border-radius:0}#stowbar .foot.clock{gap:4px}#b-end{background:var(--pan);font-weight:500}#stowbar .foot.clock>button:not(#b-set),#stowbar .foot.clock>div{flex:1 1 0;padding:2px 0}body #list>.row,body #list>.free{padding-top:4px;padding-bottom:4px}body #list .row .lab,body #list .free span{color:var(--soft)}#stowbar .foot.clock{flex:none;margin:14px 0 0}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -370,13 +369,13 @@ const startMs=()=>days[now]?.t0||new Date(now+'T08:00').getTime();
 const startAt=()=>startMs()?new Date(startMs()).toTimeString().slice(0,5):'';
 /* widths are worked out in device pixels; the few left over are split between the two ends */
 function snapBars(){const g=$('grid'),r=g.getBoundingClientRect(),p=devicePixelRatio||1,W=Math.floor(r.width*p),I=g.querySelectorAll(':scope>i'),T=I.length||48,R=view.trows==='2'?2:1,N=Math.ceil(T/R);let best;
- g.style.display=view.tlon?'':'none';g.style.paddingBottom=R===2?'42px':'';
+ g.style.display=view.tlon?'':'none';
  for(let gap=Math.max(1,Math.round(p));gap<=Math.round(2.5*p);gap++){const w=Math.floor((W-(N-1)*gap)/N),rest=W-N*w-(N-1)*gap;if(w>0&&(!best||rest<best.rest||(rest===best.rest&&Math.abs(gap-2*p)<Math.abs(best.gap-2*p))))best={w,gap,rest}}
- if(!best||!I.length)return null;const wide=W/N/p>=11,gap=wide?Math.round(Math.min(4.5,W/N/p*.22)*p):best.gap+1,w=Math.max(1,Math.floor((W-(N-1)*gap)/N)),used=N*w+(N-1)*gap,pad=Math.ceil(r.left*p+Math.floor((W-used)/2))/p-r.left,c=g.querySelector('canvas')||g.appendChild(document.createElement('canvas')),H=Math.round((R===1?34+Math.max(0,(rowPx()||38)-38)%2:26)*p),step=Math.round(36*p),rad=wide?Math.min(w/2,w*view.cr/100*1.6):0;
- g.style.setProperty('--sh',(R===1?26:(H+(R-1)*step)/p)+8+'px');c.width=used;c.height=H+(R-1)*step+Math.round(9*p);c.style.cssText='position:absolute;top:'+(R===1?6:10)+'px;left:'+pad+'px;width:'+used/p+'px;height:'+c.height/p+'px';
- const x=c.getContext('2d');I.forEach((i,k)=>{i.style.visibility='hidden';x.fillStyle=i.style.getPropertyValue('--c')||'#000';const X=(k%N)*(w+gap),Y=Math.floor(k/N)*step;x.save();x.beginPath();x.roundRect?x.roundRect(X,Y,w,H,rad):x.rect(X,Y,w,H);x.clip();x.fillRect(X,Y,w,H);
+ if(!best||!I.length)return null;const wide=W/N/p>=11,gap=wide?Math.round(Math.min(4.5,W/N/p*.22)*p):best.gap+1,w=Math.max(1,Math.floor((W-(N-1)*gap)/N)),used=N*w+(N-1)*gap,pad=Math.ceil(r.left*p+Math.floor((W-used)/2))/p-r.left,c=g.querySelector('canvas')||g.appendChild(document.createElement('canvas')),H=Math.round((R===1?34:26)*p),step=Math.round(36*p),rad=wide?Math.min(w/2,w*view.cr/100*1.6):0;
+ e=Math.ceil(r.left*p)/p-r.left,CW=Math.floor((r.width-e)*p);c.width=CW;c.height=H+(R-1)*step+2*gap;c.style.cssText='position:absolute;top:4px;left:'+e+'px;width:'+CW/p+'px;height:'+c.height/p+'px';
+ const x=c.getContext('2d');x.fillStyle=getComputedStyle(g).getPropertyValue('--pan')||'#28282b';x.fillRect(0,0,c.width,c.height);x.translate(Math.round((pad-e)*p),gap);I.forEach((i,k)=>{i.style.visibility='hidden';x.fillStyle=i.style.getPropertyValue('--c')||'#000';const X=(k%N)*(w+gap),Y=Math.floor(k/N)*step;x.save();x.beginPath();x.roundRect?x.roundRect(X,Y,w,H,rad):x.rect(X,Y,w,H);x.clip();x.fillRect(X,Y,w,H);
   if(!i.style.getPropertyValue('--c')&&k+1<=(Date.now()-startMs())/1800000-tl.lead){x.fillStyle='#fff';const h=Math.round(2*p);x.fillRect(X,Y+H-h,w,h)}x.restore()});
- return{pad,used:used/p,N,R,cell:(w+gap)/p}}
+ return{pad,used:used/p,N,R,cell:(w+gap)/p,edge:gap/p,tall:(H+(R-1)*step)/p}}
 addEventListener('resize',()=>{lay();tickNow()});document.fonts?.ready.then(()=>render());
 const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 /* what is left of the 24 hours that began at the start time */
@@ -394,7 +393,6 @@ function pullView(){if(!main.disp||sameDisp())return;view={...view,...main.disp}
 function setView(o){view={...view,...o};keepView();applyView();pushView();render()}
 const span=ms=>{const m=Math.max(0,Math.floor(ms/60000));return Math.floor(m/60)+'h'+pad(m%60)+'m'};
 const endMs=()=>{const d=new Date(startMs()),[h,m]=view.bed.split(':');d.setHours(+h,+m,0,0);if(d<=startMs())d.setDate(d.getDate()+1);return d.getTime()};
-function left(){return span(endMs()-Date.now()+59999)}
 /* since the last coloured bar: the time after the start that no checked block covers */
 const lastGap=()=>{const b=cur(),n=tasks().filter(x=>!x.end).reduce((a,x)=>a+(b[x.id]||[]).filter(Boolean).length,0),t=startMs()+n*18e5;return !startMs()||t>Date.now()?'0m':dur(Date.now()-t)};
 const trIcon=v=>(v==='2'?[5,13]:[9]).map(y=>[2,7.2,12.4,17.6].map(x=>'M'+x+' '+y+'h4v6h-4z').join('')).join('');
@@ -402,9 +400,9 @@ const eyeIcon=on=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" s
 const stowed=(i,b)=>!!i.stow;
 const barsIcon=on=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M3 8v8M7.5 8v8M12 8v8M16.5 8v8M21 8v8"/>'+(on?'':'<path d="M3 21L21 3"/>')+'</svg>';
 function clockCells(){if(!view.times)return '';const cell=(l,id,v)=>'<div><small>'+l+'</small><span id="'+id+'">'+v+'</span></div>';
- return '<button id="b-start" data-a="start_at" aria-haspopup="dialog"><small>Day start</small><span>'+hm(startMs())+'</span></button><button id="b-end" data-a="end_at" aria-haspopup="dialog"><small>Day end</small><span>'+hm(endMs())+'</span></button>'+cell('Since check','t-since',lastGap())+cell('Now','t-now',hm(Date.now()))+cell('Until end','t-left',left())}
+ return '<button id="b-start" data-a="start_at" aria-haspopup="dialog"><small>Day start</small><span>'+hm(startMs())+'</span></button><button id="b-end" data-a="end_at" aria-haspopup="dialog"><small>Day end</small><span>'+hm(endMs())+'</span></button>'+cell('Since check','t-since',lastGap())+cell('Now','t-now',hm(Date.now()))}
 let clockOpen=false;
-function tickClock(){for(const[id,f]of[['t-now',()=>hm(Date.now())],['t-left',left],['t-since',lastGap]]){const e=$(id);if(e)e.textContent=f()}}
+function tickClock(){for(const[id,f]of[['t-now',()=>hm(Date.now())],['t-since',lastGap]]){const e=$(id);if(e)e.textContent=f()}}
 const VA=[['t','M5 4h14M12 20V9M8 13l4-4 4 4','top'],['m','M4 12h16M12 3v5M9 6l3 3 3-3M12 21v-5M9 18l3-3 3 3','middle'],['b','M5 20h14M12 4v11M8 11l4 4 4-4','bottom']];
 let vaOpen=false,wrOpen=false,coOpen=false,trOpen=false,tpOpen=false;
 const coIcon=()=>{const r=Math.round(view.cr/50*14*10)/10;return 'M5 21V'+(5+r)+'Q5 5 '+(5+r)+' 5H21'};
@@ -427,11 +425,10 @@ function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="
   '<div class="acts vacts"><button type="button" id="b-peek" data-a="peek">'+($('dlg').classList.contains('peek')?'Exit preview':'Preview')+'</button><button type="button" class="go" data-a="close">Save</button><button type="button" data-a="vcancel">Cancel</button></div>'}
 let tl={n:48,lead:0};
 /* height a one-line task row has on this device, whatever its block and text size */
-function rowPx(){let h=0,m=0;for(const r of document.querySelectorAll('#list>.row')){const B=[...r.querySelectorAll('.boxes>*')],n=new Set(B.map(b=>b.offsetTop)).size;let v=r.offsetHeight;if(n>1){v-=(n-1)*(B[0].offsetHeight+(parseFloat(getComputedStyle(B[0].parentNode).rowGap)||0));if(!m||v<m)m=v}else if(v&&(!h||v<h))h=v}return Math.round(h||m)}
-/* makes the strip behind the timeline that tall, with the bars centered in it */
-function fitStrip(at){const g=$('grid'),l=$('nowline'),c=g.querySelector('canvas'),x=at.R===1?Math.max(0,(rowPx()||38)-38):0,a=Math.floor(x/2),b=x-a;g.style.setProperty('--x',x+'px');g.style.paddingTop=x?10+a+'px':'';if(x)g.style.paddingBottom=6+b+'px';if(c)c.style.top=(at.R===1?6:10)+a+'px';if(l&&at.R===1){l.style.top='4px';l.style.bottom='auto';l.style.height=38+x+'px'}else if(l){l.style.top=l.style.bottom=''}}
-function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000-tl.lead;l.hidden=!ok()||!startMs()||!(tl.n>0&&n>=0&&n<=tl.n);if(!at)return;fitStrip(at);const two=at.R===2,row=two&&n>at.N?1:0;$('grid').style.setProperty('--nx',two||!ok()||!startMs()||!(tl.n>0&&n>0)?'0px':n>tl.n?'100%':Math.round(at.pad+n/tl.n*at.used)+'px');
- l.style.left=at.pad+(two?Math.min(at.used,(n-row*at.N)*at.cell):n/tl.n*at.used)+'px';if(two){l.style.top=6+row*36+'px';l.style.bottom='auto'}if(two)l.style.height='34px'}
+/* the strip behind the timeline: the bars plus one bar gap above and below */
+function fitStrip(at){const g=$('grid'),l=$('nowline'),h=at.tall+2*at.edge;g.style.paddingBottom=h-32+'px';if(l&&at.R===1){l.style.top='4px';l.style.bottom='auto';l.style.height=h+'px'}}
+function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000-tl.lead;l.hidden=!ok()||!startMs()||!(tl.n>0&&n>=0&&n<=tl.n);if(!at)return;fitStrip(at);const two=at.R===2,row=two&&n>at.N?1:0;
+ l.style.left=at.pad+(two?Math.min(at.used,(n-row*at.N)*at.cell):n/tl.n*at.used)+'px';if(two){l.style.top=4+row*36+'px';l.style.bottom='auto';l.style.height=26+2*at.edge+'px'}}
 /* drawing */
 function note(){$('note').innerHTML=dead?esc(dead):Object.keys(failed).length?'Some changes were not saved. <button data-a="retry">Try again</button>':slow&&!ok()?'Still trying to reach your saved data.':temp}
 const same=(t,b)=>live().every(i=>(t.n[i.id]||0)===(b[i.id]?.length||0));
