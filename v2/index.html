@@ -194,7 +194,7 @@ function render(){if(drag)return;if(window.holding){window.missed=true;return}co
 function fit(){}
 addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>render());
 const keep=()=>h?.snapshot?.(()=>({v:2,dl}));
-function settingsView(){const b=cur(),T=tpls(),sel=T.find(t=>t.id===days[now]?.tpl)||T.find(t=>same(t,b));return '<h2 id="dlgh" tabindex="-1" autofocus>Menu</h2><div class="setrow"><span>Boxes</span>'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" class="ba" id="ba-'+v+'" data-a="boxalign" data-v="'+v+'" aria-label="Boxes on the '+t+'" aria-pressed="'+(!!main.boxRight===(v==='r'))+'"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="'+p+'"/></svg></button>').join('')+'</div><div class="picks"><button type="button" id="b-new" data-a="newday">New day</button><button type="button" id="b-add" data-a="item" data-v="">Add activity</button><button type="button" id="b-tpl" data-a="'+(sel?'tedit':'tnew')+'" data-v="'+(sel?sel.id:'')+'">Template: '+(sel?esc(sel.name)+(same(sel,b)?'':' (changed)'):'None')+'</button><button type="button" id="b-log" data-a="log">Log</button>'+(document.fullscreenEnabled?'<button type="button" id="b-fs" data-a="fs">'+(document.fullscreenElement?'Exit full screen':'Full screen')+'</button>':'')+'<button type="button" id="b-csv" data-a="export">Export CSV</button><a class="back" href="../">Old version</a></div><div class="acts"><button type="button" data-a="close">Close</button></div>'}
+function settingsView(){const b=cur(),T=tpls(),sel=T.find(t=>t.id===days[now]?.tpl)||T.find(t=>same(t,b));return '<h2 id="dlgh" tabindex="-1" autofocus>Menu</h2><div class="setrow"><span>Boxes</span>'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" class="ba" id="ba-'+v+'" data-a="boxalign" data-v="'+v+'" aria-label="Boxes on the '+t+'" aria-pressed="'+(!!main.boxRight===(v==='r'))+'"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="'+p+'"/></svg></button>').join('')+'</div><div class="picks"><button type="button" id="b-new" data-a="newday">New day</button><button type="button" id="b-add" data-a="item" data-v="">Add activity</button><button type="button" id="b-tpl" data-a="'+(sel?'tedit':'tnew')+'" data-v="'+(sel?sel.id:'')+'">Template: '+(sel?esc(sel.name)+(same(sel,b)?'':' (changed)'):'None')+'</button><button type="button" id="b-log" data-a="log">Log</button>'+(document.fullscreenEnabled?'<button type="button" id="b-fs" data-a="fs">'+(document.fullscreenElement?'Exit full screen':'Full screen')+'</button>':'')+'<button type="button" id="b-csv" data-a="export">Export CSV</button>'+(store?user?'<button type="button" id="b-out" data-a="signout">Sign out '+esc(user.email||'')+'</button>':'<button type="button" id="b-in" data-a="signin">Sign in with Google</button>':'')+(syncErr?'<p class="quiet">'+esc(syncErr)+'</p>':'')+'<a class="back" href="../">Old version</a></div><div class="acts"><button type="button" data-a="close">Close</button></div>'}
 function sheet(){const g=$('dlg');if(!dl)return g.close();
  if(dl.k==='log'){g.innerHTML=logView();if(!g.open)g.showModal();return}
  if(dl.k==='set'){g.innerHTML=settingsView();if(!g.open)g.showModal();return}
@@ -216,6 +216,8 @@ const act={
  clear:()=>{chosen.clear();render()},
  hit:(v,t)=>{if(!chosen.size&&v==='free')return;if(ro||chosen.size){const key=v+':'+t.dataset.k;chosen.has(key)?chosen.delete(key):chosen.add(key);return render()}const b=cur(),a=b[v],k=+t.dataset.k,on=!!a[k];a[k]=on?0:1;days[now]={...(days[now]||{}),taps:[...(days[now]?.taps||[]),{t:Date.now(),id:v,v:on?0:1,n:a.length,d:a.filter(Boolean).length}]};put(b,undefined,v)},
  log:()=>{dl={k:'log',id:''};sheet()},export:()=>{dl=null;sheet();exportCsv()},
+ signin:()=>{dl=null;sheet();if(!cloud)return toast('Sign-in could not load. Check your connection');firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>toast('Sign-in failed: '+e.code))},
+ signout:()=>{dl=null;sheet();firebase.auth().signOut().then(()=>toast('Signed out. Data stays on this device'))},
  more:v=>{const b=cur();if(used(b)<48){setN(b,v,(b[v]?.length||0)+1);put(b)}},less:v=>{const b=cur();setN(b,v,(b[v]?.length||0)-1);put(b)},
  amt:v=>{dl={k:'amt',id:v,amt:(cur()[v]?.length||0)/2||''};sheet();$('f-amt').select()},
  pick:v=>{v=+v;picks.has(v)?picks.delete(v):picks.add(v);render()},start:()=>{[...picks].sort((a,b)=>a-b).forEach(i=>addItem(START[i]));picks.clear();render()},
@@ -307,13 +309,38 @@ function localDb(){const K='time-budget';let st={},subs=[];
  const snap=p=>({id:p.split('/').pop(),exists:p in st,data:()=>st[p],metadata:{fromCache:false}}),on=go=>{subs.push(go);setTimeout(go)};
  const coll=(c,f=()=>true)=>({where:(k,o,v)=>coll(c,d=>d[k]>=v),onSnapshot:n=>on(()=>n({docs:Object.keys(st).filter(p=>p.startsWith(c+'/')&&f(st[p])).map(snap),metadata:{fromCache:false}}))});
  addEventListener('storage',e=>{if(e.key===K&&e.newValue){st=JSON.parse(e.newValue);subs.forEach(g=>g())}});
- return{collection:c=>coll(c),doc:p=>({onSnapshot:n=>on(()=>n(snap(p))),set:async d=>{st[p]=copy(d);if(!temp)localStorage.setItem(K,JSON.stringify(st));subs.forEach(g=>g())}})}}
+ const keepSt=()=>{if(!temp)localStorage.setItem(K,JSON.stringify(st));subs.forEach(g=>g())};
+ store={all:()=>st,put:(p,d)=>{st[p]=copy(d);keepSt()},replace:o=>{if(!temp)localStorage.setItem(K+'-backup',JSON.stringify(st));st=copy(o);keepSt()}};
+ return{collection:c=>coll(c),doc:p=>({onSnapshot:n=>on(()=>n(snap(p))),set:async d=>{st[p]=copy(d);st[p]._u=Date.now();keepSt();push(p)}})}}
+/* sync: signed out, nothing below touches the data */
+const CFG={apiKey:'AIzaSyDx4y9-mBHSIMfd7OYpUhSvMnLCtILBs9E',authDomain:'time-5992b.firebaseapp.com',projectId:'time-5992b',storageBucket:'time-5992b.firebasestorage.app',messagingSenderId:'592583032356',appId:'1:592583032356:web:3c997497abed234b4b22b1'};
+let store=null,cloud=null,user=null,linked=false,stops=[],syncErr='';
+const SEEDS=['Eat','Work','Drive','Chores','Free time','Gym','Sleep'];
+const pristine=D=>Object.entries(D).every(([p,d])=>p.startsWith('items/')?SEEDS.includes(d.name):p.startsWith('days/')?!(d.taps||[]).length:!(d.templates||[]).length);
+const union=(a,b)=>[...new Map([...(a||[]),...(b||[])].map(e=>[[e.t,e.id,e.a,e.v].join(),e])).values()].sort((x,y)=>x.t-y.t);
+const joined=(p,l,r)=>l&&p.startsWith('days/')?{...r,taps:union(l.taps,r.taps),ev:union(l.ev,r.ev)}:r;
+function syncFail(e){syncErr=e.code==='permission-denied'?'Sync is blocked until the database rules are published':'Sync problem: '+(e.code||e.message);toast(syncErr)}
+function push(p){if(!linked)return;const d=copy(store.all()[p]);d._u=d._u||Date.now();cloud.doc('users/'+user.uid+'/'+p).set(d).then(()=>{syncErr=''}).catch(syncFail)}
+function take(p,r){const l=store.all()[p];if(!l||(r._u||0)>(l._u||0))store.put(p,joined(p,l,r))}
+/* first meeting of this device and account decides whose data wins; after that the newer change wins */
+function link(R){const L=store.all(),K='time-budget-sync',first=localStorage.getItem(K)!==user.uid,has=Object.keys(R).some(p=>p.startsWith('items/'));
+ linked=true;const up=()=>Object.keys(store.all()).forEach(p=>{const d=store.all()[p];store.put(p,{...d,_u:Date.now()});push(p)});
+ if(first&&has){if(pristine(L)||(!pristine(R)&&confirm('This device and your account both have data.\n\nOK: use the account data here.\nCancel: replace the account with this device.')))store.replace(R);
+  else{up();for(const p in R)if(p.startsWith('items/')&&!L[p])cloud.doc('users/'+user.uid+'/'+p).set({...R[p],gone:true,_u:Date.now()}).catch(syncFail)}}
+ else if(first)up();
+ else for(const p of new Set([...Object.keys(L),...Object.keys(R)])){const l=store.all()[p],r=R[p];if(!r)push(p);else if(!l||(r._u||0)>(l._u||0))store.put(p,joined(p,l,r));else if((l._u||0)>(r._u||0))push(p)}
+ localStorage.setItem(K,user.uid);toast('Synced')}
+function watch(){const got={};for(const c of['items','days','settings'])stops.push(cloud.collection('users/'+user.uid+'/'+c).onSnapshot({includeMetadataChanges:true},q=>{if(q.metadata.fromCache&&!linked)return;const R={};q.docs.forEach(s=>R[c+'/'+s.id]=s.data());
+  if(linked)for(const p in R)take(p,R[p]);else{got[c]=R;if(got.items&&got.days&&got.settings)link({...got.items,...got.days,...got.settings})}},syncFail))}
+function startSync(){const script=n=>new Promise((yes,no)=>{const e=document.createElement('script');e.src='https://www.gstatic.com/firebasejs/13.5.1/firebase-'+n+'-compat.js';e.onload=yes;e.onerror=no;document.head.appendChild(e)});
+ (window.firebase?Promise.resolve():script('app').then(()=>Promise.all([script('auth'),script('firestore')]))).then(()=>{firebase.initializeApp(CFG);cloud=firebase.firestore();cloud.settings({ignoreUndefinedProperties:true,merge:true});
+  firebase.auth().onAuthStateChanged(u=>{stops.forEach(f=>f());stops=[];linked=false;syncErr='';user=u;if(u)watch();if(dl?.k==='set')sheet()})}).catch(()=>{})}
 /* loading */
 const die=()=>{dead='This page lost its connection to your saved data. Close it and open it again.';render()};
 const tick=()=>{const t=today();if(t!==now){now=t;render()}};
 addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(pend).forEach(pump);else{tick();tickLog()}});
 async function boot(d){h=self.claude?.hot;render();setInterval(tick,60000);setInterval(tickLog,10000);setTimeout(()=>{slow=1;note()},10000);
- db=self.claude?.use?await claude.use('db').catch(()=>null):localDb();if(!db){dead='Saved data is not available here. Sign in to Claude and open this page again.';return render()}
+ db=self.claude?.use?await claude.use('db').catch(()=>null):localDb();if(store)startSync();if(!db){dead='Saved data is not available here. Sign in to Claude and open this page again.';return render()}
  let back=d?.v===2?d.dl:null;const got=()=>{if(ok()&&!Object.keys(items).length)seed();if(ok()&&!main.sleepFree)freeSleep();render();if(back&&ok()){dl=back;back=null;if(!dl.id||items[dl.id]||dl.k==='tpl')sheet();else dl=null}};
  const list=(q,name,o,f)=>{const seen={};for(const s of q.docs){seen[s.id]=1;if(!lock(name+'/'+s.id))o[s.id]=f(s)}if(!q.metadata.fromCache){for(const k in o)if(!seen[k]&&!lock(name+'/'+k))delete o[k];ready[name]=1}got()};
  db.collection('items').onSnapshot(q=>list(q,'items',items,s=>({...s.data(),id:s.id})),die);
