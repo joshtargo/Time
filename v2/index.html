@@ -284,6 +284,13 @@ body.timetop .foot.clock{order:-1;margin:0 0 4px}
 body:not(.kb) .boxes button:focus-visible{outline:0}
 body.timetop .foot.clock{margin:0 0 8px}
 #grid #list>.row,#grid #list>.free,#list .row,#list .free{margin-bottom:4px}
+#dlg #stowl{overflow-x:hidden}
+#dlg #stowl>.band{left:0;right:0}
+#dlg #stowl .sh>i{width:38px;height:38px;border-radius:var(--cr,15%)}
+#dlg #stowl{grid-template-columns:24px fit-content(108px) 38px 26px 1fr 44px 44px}
+#dlg #stowl .sh>.nm,#dlg #stowl .sh>span:not(.hdl){font-size:15px}
+#dlg #stowl .sh>em{font-size:15px;margin-left:5px}
+#dlg #stowl .sh.head>*{display:none}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
