@@ -105,6 +105,12 @@ body.sized .row .boxes,body.sized .free .boxes{grid-template-columns:repeat(var(
 #dlg .vrow>div:has(.bjust){flex-wrap:nowrap;gap:3px}#dlg .vrow>div:has(.bjust) button{min-width:36px;padding:0}#dlg .vrow>div:has(.bjust) b{min-width:44px}.bjust{display:flex;gap:3px;margin-left:4px}.vrow>span{white-space:nowrap}
 body.labr .row .lab,body.labr .free span{justify-content:flex-end;text-align:right;border-left:0;border-right:2px solid var(--c,#fff);padding-left:0;padding-right:8px}
 body.labr:not(.topnames) .row,body.labr:not(.topnames) .free{flex-direction:row-reverse}
+body[data-va=t]:not(.topnames) .row .lab,body[data-va=t]:not(.topnames) .free span{align-items:flex-start;padding-top:3px}
+body[data-va=b]:not(.topnames) .row .lab,body[data-va=b]:not(.topnames) .free span{align-items:flex-end;padding-bottom:3px}
+#dlg .vrow>span:empty{display:none}#dlg .vrow>span:empty+div{flex:1;justify-content:center}
+#dlg .vrow>div:has(.bjust) b.prev{width:62px;height:60px;display:grid;place-items:center}
+#dlg .lprev{font-size:calc(12.5px*var(--fs,1));font-weight:600}.bprev{display:block;background:#fff;border-radius:5px}
+#dlg .vapick{justify-content:flex-end!important}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -190,9 +196,9 @@ addEventListener('resize',()=>tickNow());
 const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 /* what is left of the 24 hours that began at the start time */
 /* how this device shows things; not part of the synced data */
-const VK='time-budget-view';let view={fs:1,bs:1,lr:false,top:false,start:true,now:true,left:true,since:true,to:'day',bed:'23:00'};
+const VK='time-budget-view';let view={fs:1,bs:1,lr:false,va:'m',top:false,start:true,now:true,left:true,since:true,to:'day',bed:'23:00'};
 try{view={...view,...JSON.parse(localStorage.getItem(VK)||'{}')}}catch(e){}
-function applyView(){document.body.style.setProperty('--fs',view.fs);document.body.classList.toggle('topnames',!!view.top);document.body.classList.toggle('labr',!!view.lr)}
+function applyView(){document.body.style.setProperty('--fs',view.fs);document.body.classList.toggle('topnames',!!view.top);document.body.classList.toggle('labr',!!view.lr);document.body.dataset.va=view.va}
 function setView(o){view={...view,...o};try{localStorage.setItem(VK,JSON.stringify(view))}catch(e){}applyView();render()}
 const span=ms=>{const m=Math.max(0,Math.floor(ms/60000));return Math.floor(m/60)+'h '+pad(m%60)+'m'};
 function left(){const n=Date.now();if(view.to==='midnight'){const d=new Date();d.setHours(24,0,0,0);return span(d-n+59999)}
@@ -204,13 +210,17 @@ const toLabel=()=>({midnight:'To midnight',bed:'To bed',day:'Left'})[view.to];
 function clockCells(){const cell=(l,id,v)=>'<div><small>'+l+'</small><span id="'+id+'">'+v+'</span></div>';
  return (view.start?'<button id="b-start" data-a="start_at" aria-haspopup="dialog"><small>Started</small><span>'+hm(startMs())+'</span></button>':'')+(view.now?cell('Now','t-now',hm(Date.now())):'')+(view.left?cell(toLabel(),'t-left',left()):'')+(view.since?cell('Since check','t-since',lastGap()):'')}
 function tickClock(){for(const[id,f]of[['t-now',()=>hm(Date.now())],['t-left',left],['t-since',lastGap]]){const e=$(id);if(e)e.textContent=f()}}
+const VA=[['t','M5 4h14M12 20V9M8 13l4-4 4 4','top'],['m','M4 12h16M12 3v5M9 6l3 3 3-3M12 21v-5M9 18l3-3 3 3','middle'],['b','M5 20h14M12 4v11M8 11l4 4 4-4','bottom']];
+let vaOpen=false;
+const blockPx=()=>Math.round(document.querySelector('.row .boxes button')?.getBoundingClientRect().width||34);
 function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="button" id="v-'+k+'-'+v+'" data-a="vset" data-v="'+k+':'+v+'" aria-pressed="'+(String(view[k])===v)+'"'+(label?' aria-label="'+label+'"':'')+'>'+t+'</button>').join(''),row=(t,x)=>'<div class="vrow"><span>'+t+'</span><div>'+x+'</div></div>',
  icon=p=>'<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="'+p+'"/></svg>';
- return '<h2 id="dlgh" tabindex="-1" autofocus>Display</h2>'+row('Label size','<button type="button" id="fs-less" data-a="fsize" data-v="-1" aria-label="Smaller labels">−</button><b>'+Math.round(view.fs*100)+'%</b><button type="button" id="fs-more" data-a="fsize" data-v="1" aria-label="Larger labels">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="la-'+v+'" data-a="labside" data-v="'+v+'" aria-label="Names on the '+t+'" aria-pressed="'+(!!view.lr===(v==='r'))+'">'+icon(p)+'</button>').join('')+'</span>')+
- row('Block size','<button type="button" id="bs-less" data-a="bsize" data-v="-1" aria-label="Smaller blocks">−</button><b>'+Math.round(view.bs*100)+'%</b><button type="button" id="bs-more" data-a="bsize" data-v="1" aria-label="Larger blocks">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="ba-'+v+'" data-a="boxalign" data-v="'+v+'" aria-label="Boxes on the '+t+'" aria-pressed="'+(!!main.boxRight===(v==='r'))+'">'+icon(p)+'</button>').join('')+'</span>')+
- row('Names',seg('top',[['false','Beside'],['true','Above']]))+
+ return '<h2 id="dlgh" tabindex="-1" autofocus>Display</h2>'+row('','<button type="button" id="fs-less" data-a="fsize" data-v="-1" aria-label="Smaller labels">−</button><b class="prev lprev">label</b><button type="button" id="fs-more" data-a="fsize" data-v="1" aria-label="Larger labels">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="la-'+v+'" data-a="labside" data-v="'+v+'" aria-label="Names on the '+t+'" aria-pressed="'+(!!view.lr===(v==='r'))+'">'+icon(p)+'</button>').join('')+''+(view.top?'':'<button type="button" id="va-cur" data-a="vaopen" aria-label="Name position: top, middle or bottom" aria-expanded="'+vaOpen+'">'+icon(VA.find(x=>x[0]===view.va)[1])+'</button>')+'</span>')+
+ (vaOpen&&!view.top?'<div class="vrow"><span></span><div class="vapick">'+VA.map(([v,p,t])=>'<button type="button" id="va-'+v+'" data-a="vaset" data-v="'+v+'" aria-label="Names at the '+t+'" aria-pressed="'+(view.va===v)+'">'+icon(p)+'</button>').join('')+'</div></div>':'')+
+ row('','<button type="button" id="bs-less" data-a="bsize" data-v="-1" aria-label="Smaller blocks">−</button><b class="prev"><i class="bprev" style="width:'+blockPx()+'px;height:'+blockPx()+'px"></i></b><button type="button" id="bs-more" data-a="bsize" data-v="1" aria-label="Larger blocks">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="ba-'+v+'" data-a="boxalign" data-v="'+v+'" aria-label="Boxes on the '+t+'" aria-pressed="'+(!!main.boxRight===(v==='r'))+'">'+icon(p)+'</button>').join('')+'</span>')+
+ row('',seg('top',[['false','Beside'],['true','Above']]))+
  '<div class="vrow wrap four"><span>Bottom row</span><div>'+[['start','Started'],['now','Now'],['left','Time left'],['since','Since check']].map(([k,t])=>'<button type="button" id="v-'+k+'" data-a="vflip" data-v="'+k+'" aria-pressed="'+view[k]+'">'+t+'</button>').join('')+'</div></div>'+
- (view.left?'<div class="vrow wrap"><span>Time left counts to</span><div>'+seg('to',[['midnight','Midnight'],['day','24h after start'],['bed','Bedtime']])+'</div></div>'+(view.to==='bed'?'<div class="vrow"><span>Bedtime</span><input id="f-bed" type="time" aria-label="Bedtime" value="'+view.bed+'"></div>':''):'')+
+ (view.left?'<div class="vrow wrap"><span>Time remaining counts to</span><div>'+seg('to',[['midnight','Midnight'],['day','24h after start'],['bed','Bedtime']])+'</div></div>'+(view.to==='bed'?'<div class="vrow"><span>Bedtime</span><input id="f-bed" type="time" aria-label="Bedtime" value="'+view.bed+'"></div>':''):'')+
  '<div class="acts"><button type="button" data-a="settings">Back</button><button type="button" data-a="close">Close</button></div>'}
 function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000;l.hidden=!ok()||!startMs()||!(n>=0&&n<=48);l.style.left=at?at.pad+n/48*at.used+'px':(n/48*100)+'%'}
 /* drawing */
@@ -254,6 +264,7 @@ const act={
  boxalign:v=>{main={...main,boxRight:v==='r'};save('settings/main',main);render();if(dl?.k==='view'){sheet();$('ba-'+v).focus()}},
  settings:()=>{dl={k:'set',id:''};sheet()},view:()=>{dl={k:'view',id:''};sheet()},
  vset:v=>{const[k,x]=v.split(':');setView({[k]:k==='top'?x==='true':x});sheet();$('v-'+k+'-'+x)?.focus()},vflip:k=>{setView({[k]:!view[k]});sheet();$('v-'+k)?.focus()},
+ vaopen:()=>{vaOpen=!vaOpen;sheet();$('va-cur')?.focus()},vaset:v=>{vaOpen=false;setView({va:v});sheet();$('va-cur')?.focus()},
  labside:v=>{setView({lr:v==='r'});sheet();$('la-'+v)?.focus()},
  bsize:d=>{setView({bs:Math.round(Math.min(1.6,Math.max(.6,view.bs+d*.1))*10)/10});sheet();$('bs-'+(d>0?'more':'less')).focus()},
  fsize:d=>{setView({fs:Math.round(Math.min(1.6,Math.max(.9,view.fs+d*.1))*10)/10});sheet();$('fs-'+(d>0?'more':'less')).focus()},
