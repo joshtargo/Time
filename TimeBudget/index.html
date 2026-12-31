@@ -180,6 +180,10 @@ body .boxes button,body .boxes i,body .boxes i.peek,#dlg .bprev{border-radius:va
 #dlg #b-view svg{flex:none}
 #fsbar{display:flex;justify-content:center}
 #b-fsm{width:44px;height:44px;padding:0;display:grid;place-items:center;border:0;background:none;color:var(--soft)}
+#dlg .vrow.tlrow{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+#dlg .vrow.tlrow>div{display:flex;gap:6px;width:100%;margin:0}
+#dlg .vrow.tlrow>div>button{flex:1 1 0;min-width:0;line-height:1.15}
+#dlg .vrow.tlrow button:disabled{opacity:.3}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -254,18 +258,19 @@ const tickLog=()=>{tickNow();tickClock();const e=$('since');if(e)e.textContent=s
 const startMs=()=>days[now]?.t0||new Date(now+'T08:00').getTime();
 const startAt=()=>startMs()?new Date(startMs()).toTimeString().slice(0,5):'';
 /* widths are worked out in device pixels; the few left over are split between the two ends */
-function snapBars(){const g=$('grid'),r=g.getBoundingClientRect(),p=devicePixelRatio||1,W=Math.floor(r.width*p),I=g.querySelectorAll(':scope>i'),N=I.length||48;let best;
+function snapBars(){const g=$('grid'),r=g.getBoundingClientRect(),p=devicePixelRatio||1,W=Math.floor(r.width*p),I=g.querySelectorAll(':scope>i'),T=I.length||48,R=view.trows==='2'?2:1,N=Math.ceil(T/R);let best;
+ g.style.display=view.tlon?'':'none';g.style.paddingBottom=R===2?'38px':'';
  for(let gap=Math.max(1,Math.round(p));gap<=Math.round(2.5*p);gap++){const w=Math.floor((W-(N-1)*gap)/N),rest=W-N*w-(N-1)*gap;if(w>0&&(!best||rest<best.rest||(rest===best.rest&&Math.abs(gap-2*p)<Math.abs(best.gap-2*p))))best={w,gap,rest}}
- if(!best||!I.length)return null;const gap=best.gap+1,w=Math.max(1,Math.floor((W-(N-1)*gap)/N)),used=N*w+(N-1)*gap,pad=Math.ceil(r.left*p+Math.floor((W-used)/2))/p-r.left,c=g.querySelector('canvas')||g.appendChild(document.createElement('canvas')),H=Math.round(26*p);
- c.width=used;c.height=H+Math.round(9*p);c.style.cssText='position:absolute;top:10px;left:'+pad+'px;width:'+used/p+'px;height:'+c.height/p+'px';
- const x=c.getContext('2d');I.forEach((i,k)=>{i.style.visibility='hidden';x.fillStyle=i.style.getPropertyValue('--c')||'#3d3d43';x.fillRect(k*(w+gap),0,w,H);
-  if(!i.style.getPropertyValue('--c')&&k+1<=(Date.now()-startMs())/1800000-tl.lead){x.fillStyle='#fff';const h=Math.round(2*p);x.fillRect(k*(w+gap),H-h,w,h)}});
- return{pad,used:used/p}}
+ if(!best||!I.length)return null;const gap=best.gap+1,w=Math.max(1,Math.floor((W-(N-1)*gap)/N)),used=N*w+(N-1)*gap,pad=Math.ceil(r.left*p+Math.floor((W-used)/2))/p-r.left,c=g.querySelector('canvas')||g.appendChild(document.createElement('canvas')),H=Math.round(26*p),step=Math.round(32*p);
+ c.width=used;c.height=H+(R-1)*step+Math.round(9*p);c.style.cssText='position:absolute;top:10px;left:'+pad+'px;width:'+used/p+'px;height:'+c.height/p+'px';
+ const x=c.getContext('2d');I.forEach((i,k)=>{i.style.visibility='hidden';x.fillStyle=i.style.getPropertyValue('--c')||'#3d3d43';const X=(k%N)*(w+gap),Y=Math.floor(k/N)*step;x.fillRect(X,Y,w,H);
+  if(!i.style.getPropertyValue('--c')&&k+1<=(Date.now()-startMs())/1800000-tl.lead){x.fillStyle='#fff';const h=Math.round(2*p);x.fillRect(X,Y+H-h,w,h)}});
+ return{pad,used:used/p,N,R,cell:(w+gap)/p}}
 addEventListener('resize',()=>{lay();tickNow()});document.fonts?.ready.then(()=>render());
 const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 /* what is left of the 24 hours that began at the start time */
 /* how this device shows things; not part of the synced data */
-const VK='time-budget-view';let view={fs:1,bs:1,cr:15,wr:'even',lr:false,va:'m',start:true,now:true,left:true,since:true,to:'day',bed:'23:00'};
+const VK='time-budget-view';let view={fs:1,bs:1,cr:15,wr:'even',lr:false,va:'m',start:true,now:true,left:true,since:true,to:'day',bed:'23:00',tlon:true,trows:'1',hidet:false,hideb:false};
 try{view={...view,...JSON.parse(localStorage.getItem(VK)||'{}')}}catch(e){}
 function applyView(){if(view.top){view.va='t'}delete view.top;document.body.style.setProperty('--fs',view.fs);document.body.style.setProperty('--cr',view.cr+'%');document.body.classList.toggle('topnames',view.va!=='m');document.body.classList.toggle('botnames',view.va==='b');document.body.classList.toggle('labr',!!view.lr);document.body.dataset.va=view.va}
 function setView(o){view={...view,...o};try{localStorage.setItem(VK,JSON.stringify(view))}catch(e){}applyView();render()}
@@ -293,17 +298,19 @@ function viewSheet(){const seg=(k,list)=>list.map(([v,t,label])=>'<button type="
  icon=p=>'<svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="'+p+'"/></svg>';
  return '<h2 id="dlgh" tabindex="-1" autofocus>Display settings</h2>'+row('','<button type="button" id="fs-less" data-a="fsize" data-v="-1" aria-label="Smaller labels">−</button><b class="prev lprev">label</b><button type="button" id="fs-more" data-a="fsize" data-v="1" aria-label="Larger labels">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="la-'+v+'" data-a="labside" data-v="'+v+'" aria-label="Names on the '+t+'" aria-pressed="'+(!!view.lr===(v==='r'))+'">'+icon(p)+'</button>').join('')+''+'<span class="vawrap">'+'<button type="button" id="va-cur" data-a="vaopen" aria-label="Name position: top, middle or bottom" aria-expanded="'+vaOpen+'">'+icon(VA.find(x=>x[0]===view.va)[1])+'</button>'+(vaOpen?'<span class="vacol">'+VA.map(([v,p,t])=>'<button type="button" id="va-'+v+'" data-a="vaset" data-v="'+v+'" aria-label="Names at the '+t+'" aria-pressed="'+(view.va===v)+'">'+icon(p)+'</button>').join('')+'</span>':'')+'</span>'+'<i class="sp"></i></span>')+
  row('','<button type="button" id="bs-less" data-a="bsize" data-v="-1" aria-label="Smaller blocks">−</button><b class="prev"><i class="bprev" style="width:'+blockPx()+'px;height:'+blockPx()+'px"></i></b><button type="button" id="bs-more" data-a="bsize" data-v="1" aria-label="Larger blocks">+</button>'+'<span class="bjust">'+[['l','M4 6h16M4 10h10M4 14h16M4 18h10','left'],['r','M4 6h16M10 10h10M4 14h16M10 18h10','right']].map(([v,p,t])=>'<button type="button" id="ba-'+v+'" data-a="boxalign" data-v="'+v+'" aria-label="Boxes on the '+t+'" aria-pressed="'+(!!main.boxRight===(v==='r'))+'">'+icon(rowsIcon(v==='r'))+'</button>').join('')+'<span class="vawrap"><button type="button" id="wr-cur" data-a="wropen" aria-label="Row wrapping" aria-expanded="'+wrOpen+'">'+icon(wrIcon(view.wr,WR.find(x=>x[0]===view.wr)[1]))+'</button>'+(wrOpen?'<span class="vacol two">'+WR.map(([v,p,t])=>'<button type="button" id="wr-'+v+'" data-a="wrset" data-v="'+v+'" aria-label="'+t+'" aria-pressed="'+(view.wr===v)+'">'+icon(wrIcon(v,p))+'</button>').join('')+'</span>':'')+'</span><span class="vawrap"><button type="button" id="co-cur" data-a="coopen" aria-label="Block corners" aria-expanded="'+coOpen+'">'+icon(coIcon())+'</button>'+(coOpen?'<span class="vacol"><button type="button" id="cr-more" data-a="corner" data-v="1" aria-label="Rounder block corners">+</button><button type="button" id="co-mid" data-a="coopen" aria-label="Corners '+view.cr+' percent. Close">'+icon(coIcon())+'</button><button type="button" id="cr-less" data-a="corner" data-v="-1" aria-label="Sharper block corners">−</button></span>':'')+'</span></span>')+
+  '<div class="vrow wrap tlrow"><span>Timeline</span><div>'+[['tlon','Show'],['hidet','Hide done tasks'],['hideb','Hide done blocks']].map(([k,t])=>'<button type="button" id="v-'+k+'" data-a="vflip" data-v="'+k+'" aria-pressed="'+view[k]+'"'+(k!=='tlon'&&!view.tlon?' disabled':'')+'>'+t+'</button>').join('')+'</div><div>'+[['1','One 24h row'],['2','Two 12h rows']].map(([v,t])=>'<button type="button" id="v-trows-'+v+'" data-a="vset" data-v="trows:'+v+'" aria-pressed="'+(view.trows===v)+'"'+(view.tlon?'':' disabled')+'>'+t+'</button>').join('')+'</div></div>'+
   '<div class="vrow wrap four"><span>Bottom row</span><div>'+[['start','Day start'],['since','Since check'],['now','Now'],['left','Remaining']].map(([k,t])=>'<button type="button" id="v-'+k+'" data-a="vflip" data-v="'+k+'" aria-pressed="'+view[k]+'">'+t+'</button>').join('')+'</div></div>'+
  (view.left?'<div class="vrow wrap"><span>Time remaining counts to</span><div>'+seg('to',[['midnight','Midnight'],['day','24h after start'],['bed','Bedtime']])+'</div></div>'+(view.to==='bed'?'<div class="vrow bedrow"><input id="f-bed" type="time" aria-label="Bedtime" value="'+view.bed+'"></div>':''):'')+
  '<div class="acts"><button type="button" data-a="settings">Back</button><button type="button" id="b-peek" data-a="peek">'+($('dlg').classList.contains('peek')?'Exit preview':'Preview')+'</button><button type="button" data-a="close">Close</button></div>'}
 let tl={n:48,lead:0};
-function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000-tl.lead;l.hidden=!ok()||!startMs()||!(n>=0&&n<=tl.n);l.style.left=at?at.pad+n/tl.n*at.used+'px':(n/tl.n*100)+'%'}
+function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000-tl.lead;l.hidden=!ok()||!startMs()||!(tl.n>0&&n>=0&&n<=tl.n);if(!at)return;const two=at.R===2,row=two&&n>at.N?1:0;
+ l.style.left=at.pad+(two?Math.min(at.used,(n-row*at.N)*at.cell):n/tl.n*at.used)+'px';l.style.top=two?6+row*32+'px':'';l.style.bottom=two?'auto':'';l.style.height=two?'34px':''}
 /* drawing */
 function note(){$('note').innerHTML=dead?esc(dead):Object.keys(failed).length?'Some changes were not saved. <button data-a="retry">Try again</button>':slow&&!ok()?'Still trying to reach your saved data.':temp}
 const same=(t,b)=>live().every(i=>(t.n[i.id]||0)===(b[i.id]?.length||0));
 function render(){if(drag)return;if(window.holding){window.missed=true;return}const f=document.activeElement?.id,b=ok()?cur():{},L=tasks(),tot=used(b);note();
- const seg=(i,done)=>'<i'+(done?' class="done"':'')+' style="--c:'+i.color+'"></i>',bar=[],pinned=[],F=L,add=i=>{if(!i.hide)(i.end?pinned:bar).push(seg(i,1))};
- tl={n:48-F.reduce((a,i)=>a+(i.hide?(b[i.id]||[]).length:0),0),lead:F.reduce((a,i)=>a+(i.hide&&!i.end?(b[i.id]||[]).filter(Boolean).length:0),0)};
+ const seg=(i,done)=>'<i'+(done?' class="done"':'')+' style="--c:'+i.color+'"></i>',bar=[],pinned=[],F=L,ck=i=>(b[i.id]||[]).filter(Boolean).length,out=i=>i.hide||(view.hidet&&(b[i.id]||[]).length>0&&ck(i)===b[i.id].length),add=i=>{if(!out(i)&&!view.hideb)(i.end?pinned:bar).push(seg(i,1))};
+ tl={n:48-F.reduce((a,i)=>a+(out(i)?(b[i.id]||[]).length:view.hideb?ck(i):0),0),lead:F.reduce((a,i)=>a+(!i.end&&(out(i)||view.hideb)?ck(i):0),0)};
  if(main.tapOrder){const left={},seq=[];for(const i of F)left[i.id]=(b[i.id]||[]).filter(Boolean).length;
   for(const e of days[now]?.taps||[]){if(e.v)seq.push(e.id);else{const k=seq.lastIndexOf(e.id);if(k>=0)seq.splice(k,1)}}
   const late=[];for(let k=seq.length-1;k>=0;k--)if(left[seq[k]]>0){left[seq[k]]--;late.unshift(seq[k])}
