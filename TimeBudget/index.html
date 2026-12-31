@@ -141,6 +141,15 @@ body.botnames .row .lab,body.botnames .free span{padding-top:3px;padding-bottom:
 .vacol{top:-46px;border-radius:7px}
 .vacol.two{top:-23px}
 #dlg .vrow>div:has(.bjust) b.prev{width:46px;min-width:46px;height:56px}
+.vawrap{margin-right:0}
+#dlg .vrow>div:has([data-v^="to:"]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#dlg .vrow>div>button[data-v^="to:"]{min-width:0;width:100%;padding:0 2px;font-size:13px;white-space:nowrap}
+#dlg .bedrow input#f-bed{box-sizing:border-box;flex:none;min-width:0;padding:0;font-size:14px;text-align:center;min-height:40px}
+#dlg #f-bed::-webkit-calendar-picker-indicator{display:none}
+button,input,select,#dlg .vrow>div:has(.bjust) button,#dlg .vacol button,#dlg .nrow button{border-radius:5px!important}
+#dlg .bedrow input#f-bed{height:44px;min-height:44px;border:0!important;background:var(--key);color:var(--ink);font-weight:600;color-scheme:dark;-webkit-appearance:none;appearance:none}
+#f-bed::-webkit-date-and-time-value{text-align:center}
+@media (max-width:380px){#dlg .vrow>div>button[data-v^="to:"]{font-size:12px}}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -242,7 +251,9 @@ function clockCells(){const cell=(l,id,v)=>'<div><small>'+l+'</small><span id="'
 function tickClock(){for(const[id,f]of[['t-now',()=>hm(Date.now())],['t-left',left],['t-since',lastGap]]){const e=$(id);if(e)e.textContent=f()}}
 const VA=[['t','M5 4h14M12 20V9M8 13l4-4 4 4','top'],['m','M4 12h16M12 3v5M9 6l3 3 3-3M12 21v-5M9 18l3-3 3 3','middle'],['b','M5 20h14M12 4v11M8 11l4 4 4-4','bottom']];
 let vaOpen=false,wrOpen=false;
-const wrIcon=(v,p)=>{const r=main.boxRight;if(v==='fill')return r?p.replace('M2 14h5v5H2z','M17 14h5v5h-5z'):p;const x=r?6:2;return [[x,4],[x+9,4],[x,13],[x+9,13]].map(([a,b])=>'M'+a+' '+b+'h7v7h-7z').join('')};
+const wrIcon=v=>{const r=main.boxRight,sq=(x,y,w)=>'M'+x+' '+y+'h'+w+'v'+w+'h-'+w+'z',edge=r?'M22.6 3h1.4v18h-1.4z':'M0 3h1.4v18H0z';
+ if(v==='fill')return [3,9.75,16.5].map(x=>sq(x,6,4.5)).join('')+sq(r?16.5:3,13.5,4.5)+edge;
+ const x=r?5.5:3;return sq(x,4,7)+sq(x+8.5,4,7)+sq(x,12.5,7)+sq(x+8.5,12.5,7)+edge};
 const WR=[['fill','M2 5h5v5H2zM9.5 5h5v5h-5zM17 5h5v5h-5zM2 14h5v5H2z','Fill the first row, then wrap'],['even','M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z','Even rows']];
 const blockPx=()=>Math.round(document.querySelector('.row .boxes button')?.getBoundingClientRect().width||34);
 $('dlg').addEventListener('close',()=>$('dlg').classList.remove('peek'));
@@ -398,7 +409,7 @@ function size(){const b=document.body,c=b.classList;c.remove('sized');let n=8;
  b.style.setProperty('--bx',z+'px');b.style.setProperty('--n',n);c.add('sized');return n}
 function lay(){const N=size();for(const el of document.querySelectorAll('.boxes')){const b=[...el.querySelectorAll(':scope>button,:scope>i.peek')],rows=Math.ceil(b.length/N),fill=view.wr==='fill';let k=0;
  for(let r=0;r<rows;r++){const c=fill?Math.min(N,b.length-k):Math.floor(b.length/rows)+(r<b.length%rows?1:0);b.slice(k,k+c).forEach((x,j)=>x.style.gridColumnStart=j?'':main.boxRight?N+1-c:1);k+=c}}}
-new MutationObserver(()=>{const b=document.querySelector('#dlg [data-v="to:bed"]'),i=$('f-bed');if(b&&i){i.style.marginLeft=0;i.style.marginLeft=Math.max(0,b.getBoundingClientRect().left-i.getBoundingClientRect().left)+'px'}}).observe($('dlg'),{childList:true,subtree:true});
+new MutationObserver(()=>{const b=document.querySelector('#dlg [data-v="to:bed"]'),i=$('f-bed');if(b&&i){i.style.width=b.getBoundingClientRect().width+'px';i.style.marginLeft=0;i.style.marginLeft=Math.max(0,b.getBoundingClientRect().left-i.getBoundingClientRect().left)+'px'}}).observe($('dlg'),{childList:true,subtree:true});
 new MutationObserver(lay).observe($('view'),{childList:true,subtree:true});lay();
 /* reordering: neighbours move around the dragged row, so the finger never loses it */
 function reorder(ids){ids.forEach((id,k)=>{if(items[id].order!==k+1)saveItem({...items[id],order:k+1})})}
