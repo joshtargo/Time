@@ -342,14 +342,14 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main.
 /* the grid button: the same day as 48 squares instead of thin bars, across the whole width */
 body.gridview #grid{display:none!important}
 #mgrid{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0 6px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}@media (max-height:520px){#mgrid{position:static}}
-#mgrid #pgrid{grid-template-columns:repeat(8,var(--pc,36px));gap:var(--pg,4px)}#mgrid #pgrid .hid{opacity:.35}
+#mgrid #pgrid{justify-content:start;grid-template-columns:repeat(var(--across),var(--pc,26px));gap:var(--pg,4px)}#mgrid #pgrid .hid{opacity:.35}
 #mgrid #pgrid .late{background-image:linear-gradient(#fff,#fff);background-size:100% 3px;background-position:bottom;background-repeat:no-repeat}
 #mgrid #pgrid .aim{background:color-mix(in srgb,var(--c) 30%,#000);box-shadow:inset 0 0 0 3px var(--c)}
 #aimt{position:fixed;z-index:9;left:50%;transform:translateX(-50%);height:40px;display:flex;align-items:center;padding:0 16px;background:var(--bg);border-radius:8px;font-size:21px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
 </style>
 <div id="view"></div></main>
 <!-- BUILD NUMBER: raise by 1 with every push -->
-<div id="ver">build 187</div>
+<div id="ver">build 188</div>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="sync" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5a4.8 4.8 0 0 1-.5 9.5z"/><path d="M9 13.6l2.2 2.2 4-4.2"/></svg></div>
@@ -767,8 +767,11 @@ function planView(b,L){if(pday!==now||pwas===null){pday=now;pwas=pstate();pt0=nu
   btn('p-drop','pdrop','','Take out of the plan','M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')+btn('p-left','pmove',-1,'Earlier','M15 5l-7 7 7 7')+btn('p-right','pmove',1,'Later','M9 5l7 7-7 7')+'</div></div>'+
   '<div id="list" role="group" aria-label="Blocks left to plan">'+L.filter(i=>!stowed(i,b)&&(b[i.id]||[]).length).map(i=>{const n=pleft(i,b,c),e=esc(i.name);return '<div class="row'+(n?'':' none')+'" data-id="'+i.id+'" style="--c:'+i.color+'"><span class="lab">'+label(e,n)+'</span><div class="boxes">'+Array.from({length:n},(_,k)=>'<button type="button" id="ph-'+i.id+'-'+k+'" data-a="phit" data-v="'+i.id+'" data-k="'+k+'" class="'+(rsel.has(i.id+':'+k)?'psel':'')+'" aria-pressed="false" aria-label="'+e+', block to plan '+(k+1)+'"></button>').join('')+'</div></div>'}).join('')+'</div><div id="pbar"><div><button type="button" id="b-pstart" data-a="start_at" aria-haspopup="dialog"><small>Day start</small><span>'+hm(startMs())+'</span></button><button type="button" class="go" data-a="psave">Save</button><button type="button" data-a="pcancel">Cancel</button></div></div>'}
 /* whole pixels; a short window gets smaller squares so the rows stay in view */
-const gridSquares=()=>Array.from({length:48},(_,s)=>'<button type="button" id="pc-'+s+'" data-a="pcell" data-v="'+s+'"></button>').join('');
-function psize(){const g=$('pgrid');if(g&&!planOn){const W=g.parentNode.clientWidth,[p,n]=[3,4,5].map(n=>[n,(W-7*n)%8]).reduce((a,b)=>b[1]<a[1]?b:a);g.style.setProperty('--pg',p+'px');return g.style.setProperty('--pc',Math.floor((W-7*p)/8)+'px')}
+/* squares per row of the grid on the main screen: 12 is six hours */
+const ACROSS=12,gridSquares=()=>Array.from({length:48},(_,s)=>'<button type="button" id="pc-'+s+'" data-a="pcell" data-v="'+s+'"></button>').join('');
+function psize(){const g=$('pgrid');if(g&&!planOn){/* in the screen's own pixels: squares as big as fit, the gap that leaves least over */
+  const D=devicePixelRatio||1,W=Math.floor(g.parentNode.clientWidth*D),n=ACROSS;let p=Math.round(2*D);const left=q=>(W-(n-1)*q)%n;for(let q=p;q<=Math.round(4*D);q++)if(left(q)<left(p))p=q;
+  g.style.setProperty('--across',n);g.style.setProperty('--pg',p/D+'px');g.style.setProperty('--pc',Math.floor((W-(n-1)*p)/n)/D+'px');g.style.marginLeft=Math.floor(left(p)/2)/D+'px';return}
  if(g)g.style.setProperty('--pc',Math.max(24,Math.min(46,Math.floor((g.clientWidth-66)/8),Math.floor((innerHeight*.45-20)/6)))+'px')}
 addEventListener('resize',psize);
 /* paints the squares in place, so a finger holding one never loses it. s: the blocks on the move, or null for none */
@@ -781,7 +784,7 @@ function pdraw(s=ses,away=''){if(!$('pgrid'))return;const r=s?s.fix||papply(s):{
  for(const k of['p-drop','p-left','p-right'])$(k).disabled=!ses;pnow()}
 function pnow(){if(!$('pgrid'))return;const n=(Date.now()-startMs())/HALF,e=$('pnow')||Object.assign(document.createElement('b'),{id:'pnow'});if(!planOn)for(let k=0;k<48;k++){const q=$('pc-'+k);q.classList.toggle('late',k+1<=n&&!q.classList.contains('solid'))}if(n<0||n>=48)return e.remove();e.style.left=n%1*100+'%';$('pc-'+Math.floor(n)).append(e)}
 /* same gestures as the rows outside plan mode: slide takes one block (or all the selected ones), long press selects, then drags */
-const pat=e=>{const a=$('pc-0').getBoundingClientRect(),z=$('pc-47').getBoundingClientRect(),n=(v,lo,hi,k)=>Math.max(0,Math.min(k-1,Math.floor((v-lo+2)/(hi-lo+4)*k)));return e.clientY>z.bottom+24?null:n(e.clientY,a.top,z.bottom,6)*8+n(e.clientX,a.left,z.right,8)};
+const pat=e=>{const a=$('pc-0').getBoundingClientRect(),z=$('pc-47').getBoundingClientRect(),n=(v,lo,hi,k)=>Math.max(0,Math.min(k-1,Math.floor((v-lo+2)/(hi-lo+4)*k)));const c=planOn?8:ACROSS;return e.clientY>z.bottom+24?null:n(e.clientY,a.top,z.bottom,48/c)*c+n(e.clientX,a.left,z.right,c)};
 document.addEventListener('pointerdown',e=>{if(!planOn||pd||$('dlg').open)return;if(pmsg){pmsg='';pdraw()}});
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('#pgrid .pl,#pgrid .solid,.boxes button[data-a=phit]');if(!t||pd||e.button||!ok())return;const row=t.dataset.a==='phit',key=row?t.dataset.v+':'+t.dataset.k:+t.dataset.v;
  pd={p:e.pointerId,x:e.clientX,y:e.clientY,row,key,t:setTimeout(()=>{pd.held=true;navigator.vibrate?.(20);if(row){ses=null;rsel.add(key);t.classList.add('psel');pdraw()}else{rsel.clear();pselect([...new Set([...(ses?.drop&&!pon().includes(key)?[]:pon()),key])]);pdraw()}},450)}});
