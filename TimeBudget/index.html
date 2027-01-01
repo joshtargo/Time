@@ -339,7 +339,7 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main.
 </style>
 <div id="view"></div></main>
 <!-- BUILD NUMBER: raise by 1 with every push -->
-<div id="ver">build 184</div>
+<div id="ver">build 185</div>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="sync" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5a4.8 4.8 0 0 1-.5 9.5z"/><path d="M9 13.6l2.2 2.2 4-4.2"/></svg></div>
@@ -399,6 +399,12 @@ function moveSel(to,at){if(!chosen.size||!ok())return;const old=cur(),b=cur(),mo
  if(to!=='free'&&moved.length){const a=[...(b[to]||[])];a.splice(spot?at:a.length,0,...moved);b[to]=a}
  if(!moved.length||!came&&b[to].join()===old[to].join()){chosen.clear();return render()}
  put(b);toast(came?'Moved '+hrs(came)+' to '+(to==='free'?'unallocated':it(to).name):'Reordered '+it(to).name,()=>put(old))}
+/* boxes dropped within their own activity trade places with the boxes they land on; only their spots in the row change, never the taps or the timeline */
+function trade(a,M){const to=new Set(M.values()),b=[...a],free=[...M.keys()].filter(k=>!to.has(k)).sort((x,y)=>x-y);
+ [...to].filter(k=>!M.has(k)).sort((x,y)=>x-y).forEach((k,i)=>b[free[i]]=a[k]);for(const[k,t]of M)b[t]=a[k];return b}
+function swapSel(id,M){const old=cur(),b=cur(),a=b[id]||[];if(!ok()||[...M.values(),...M.keys()].some(k=>k>=a.length)){chosen.clear();return render()}
+ b[id]=trade(a,M);if(b[id].join()===a.join()){chosen.clear();return render()}
+ put(b);toast('Reordered '+it(id).name,()=>put(old))}
 /* one file: what happened, in time order, then how each day ended up */
 function csvText(){const q=x=>/[",\n]/.test(x)?'"'+String(x).replace(/"/g,'""')+'"':x,stamp=t=>t?iso(new Date(t))+' '+new Date(t).toTimeString().slice(0,8):'',h=n=>n===undefined?'':n/2,out=[['day','time','event','task','planned_hours','done_hours']];
  for(const day of Object.keys(days).sort()){const d=days[day],ev=[...(d.taps||[]).map(e=>({...e,a:e.v?'check':'uncheck'})),...(d.ev||[])].sort((a,b)=>a.t-b.t);
@@ -632,22 +638,32 @@ document.addEventListener('click',e=>{if(skip){skip=false;e.stopPropagation();re
 let hold=null;
 function unhold(){if(!hold)return;clearTimeout(hold.t);const done=hold.done;hold=null;if(done)render()}
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('.boxes button[data-a=hit]');if(!t||hold||mv||t.classList.contains('sel')||e.button||!ok())return;
- hold={p:e.pointerId,x:e.clientX,y:e.clientY,el:t,t:setTimeout(()=>{hold.done=skip=true;chosen.add(t.dataset.v+':'+t.dataset.k);t.classList.add('sel');navigator.vibrate?.(20);mv={p:hold.p,x:hold.x,y:hold.y}},450)}});
+ hold={p:e.pointerId,x:e.clientX,y:e.clientY,el:t,t:setTimeout(()=>{hold.done=skip=true;chosen.add(t.dataset.v+':'+t.dataset.k);t.classList.add('sel');navigator.vibrate?.(20);mv={p:hold.p,x:hold.x,y:hold.y,k:+t.dataset.k}},450)}});
 /* after the buzz the finger drags the box; it must not scroll the page instead */
 document.addEventListener('touchmove',e=>{if(hold?.done||mv?.ghost||pd?.go||pd?.held)e.preventDefault()},{passive:false});
 document.addEventListener('pointermove',e=>{if(hold&&!hold.done&&e.pointerId===hold.p&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10){const{p,x,y}=hold,el=$(hold.el.id);unhold();
- if(chosen.size||!el||!ok())return;chosen.add(el.dataset.v+':'+el.dataset.k);el.classList.add('sel');mv={p,x,y,solo:true}}});
+ if(chosen.size||!el||!ok())return;chosen.add(el.dataset.v+':'+el.dataset.k);el.classList.add('sel');mv={p,x,y,k:+el.dataset.k,solo:true}}});
 for(const n of['pointerup','pointercancel'])document.addEventListener(n,e=>{if(hold&&e.pointerId===hold.p)unhold()});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.boxes'))e.preventDefault()});
 /* or drag any selected box */
 const under=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('.row,.free');
-/* preview: dashed boxes sit where a drop would land. In its own row, the held box itself steps aside for them */
-const unpeek=()=>{document.querySelectorAll('.boxes .peek').forEach(x=>x.remove());document.querySelectorAll('.boxes .out').forEach(x=>x.classList.remove('out'))};
+/* the box nearest the finger: its line first, then along it */
+function nearest(list,e){let near=null,best=1/0;const far=(v,a,b)=>Math.max(a-v,v-b,0);
+ for(const x of list){const q=x.getBoundingClientRect(),d=far(e.clientY,q.top,q.bottom)*1e4+far(e.clientX,q.left,q.right);if(d<best){best=d;near=x}}return near}
+/* where each selected box lands in its own row: the held box goes under the finger and the others keep their places around it.
+   One line of boxes slides along to fit; a shape that can't fit moves along the row in reading order instead */
+function landing(B,from,to){const S=[...chosen].map(k=>+k.split(':')[1]).sort((a,b)=>a-b),q=B[0],w=q.offsetWidth+3,L=Math.min(...B.map(x=>x.offsetLeft)),
+ at=B.map(x=>[Math.round((x.offsetTop-q.offsetTop)/w),Math.round((x.offsetLeft-L)/w)]),spot=new Map(at.map((c,k)=>[c.join(),k])),dl=at[to][0]-at[from][0],dc=at[to][1]-at[from][1],one=S.every(k=>at[k][0]===at[S[0]][0]);
+ for(let n=0;n<(one?B.length:1);n++)for(const d of[dc-n,dc+n]){const T=S.map(k=>spot.get([at[k][0]+dl,at[k][1]+d].join()));if(!T.includes(undefined))return new Map(S.map((k,i)=>[k,T[i]]))}
+ const d=Math.max(-S[0],Math.min(B.length-1-S[S.length-1],to-from));return new Map(S.map(k=>[k,k+d]))}
+/* preview: dashed boxes sit where a drop would land. In their own row, the boxes show the result of trading places */
+const unpeek=()=>{if(mv?.look){for(const[x,c,v]of mv.look){x.classList.toggle('sel',c);x.setAttribute('aria-pressed',v)}mv.look=mv.map=null}document.querySelectorAll('.boxes .peek').forEach(x=>x.remove());document.querySelectorAll('.boxes .out').forEach(x=>x.classList.remove('out'))};
 function peek(r,e){const was=r&&r.querySelector('.boxes .peek');if(!was)unpeek();if(!r)return;const L=r.querySelector('.boxes'),to=r.dataset.id;
+ if(to!=='free'&&[...chosen].every(k=>k.startsWith(to+':'))){const B=[...L.querySelectorAll(':scope>button[data-k]')],M=landing(B,mv.k,+nearest(B,e).dataset.k);
+  mv.look=B.map(x=>[x,x.classList.contains('sel'),x.getAttribute('aria-pressed')]);mv.map=M;const T=new Set(M.values());
+  trade(mv.look.map(x=>x[2]),M).forEach((v,k)=>{B[k].setAttribute('aria-pressed',v);B[k].classList.toggle('sel',T.has(k))});return}
  if(to==='free'){const n=[...chosen].filter(k=>!k.startsWith('free:')).length;if(!was)L.insertAdjacentHTML('beforeend','<i class="peek"></i>'.repeat(n));return}
- /* the nearest box to the finger: its line first, then along it */
- let near=null,best=1/0;const far=(v,a,b)=>Math.max(a-v,v-b,0);
- for(const x of L.querySelectorAll(':scope>button:not(.out),:scope>.peek')){const q=x.getBoundingClientRect(),d=far(e.clientY,q.top,q.bottom)*1e4+far(e.clientX,q.left,q.right);if(d<best){best=d;near=x}}
+ const near=nearest(L.querySelectorAll(':scope>button:not(.out),:scope>.peek'),e);
  if(near?.classList.contains('peek'))return;
  const after=near&&(was?was.compareDocumentPosition(near)&4:e.clientX>near.getBoundingClientRect().right);
  const P=was?[...L.querySelectorAll('.peek')]:[...chosen].map(()=>Object.assign(document.createElement('i'),{className:'peek'}));
@@ -657,13 +673,13 @@ function peek(r,e){const was=r&&r.querySelector('.boxes .peek');if(!was)unpeek()
 function spotIn(r){let n=0;for(const x of r.querySelectorAll('.boxes>*')){if(x.classList.contains('peek'))break;if(!x.classList.contains('sel'))n++}return n}
 /* a lone box that lands nowhere goes back unselected */
 function endMove(landed){clearInterval(mv.scroll);mv.ghost?.remove();unpeek();if(mv.solo&&!landed)chosen.clear();mv=null}
-document.addEventListener('pointerdown',e=>{skip=false;const t=e.target.closest('.boxes button.sel');if(!t||mv||e.button)return;mv={p:e.pointerId,x:e.clientX,y:e.clientY}});
+document.addEventListener('pointerdown',e=>{skip=false;const t=e.target.closest('.boxes button.sel');if(!t||mv||e.button)return;mv={p:e.pointerId,x:e.clientX,y:e.clientY,k:+t.dataset.k}});
 document.addEventListener('pointermove',e=>{if(!mv||e.pointerId!==mv.p)return;mv.at=e;
  if(!mv.ghost){if(Math.hypot(e.clientX-mv.x,e.clientY-mv.y)<8)return;mv.ghost=document.body.appendChild(Object.assign(document.createElement('div'),{id:'ghost',textContent:hrs(chosen.size)}));
   mv.scroll=setInterval(()=>{const y=mv.at.clientY;if(y<90)scrollBy(0,-10);else if(y>innerHeight-90)scrollBy(0,10)},16);$('selbar')?.remove()}
  mv.ghost.style.left=e.clientX+'px';mv.ghost.style.top=e.clientY+'px';aim(e)});
 function aim(e){const r=under(e)||null;if(mv.over!==r){unpeek();mv.over=r}peek(r,e)}
-document.addEventListener('pointerup',e=>{if(!mv||e.pointerId!==mv.p)return;const dragged=!!mv.ghost,r=dragged&&under(e);if(r)aim(e);const at=r?spotIn(r):0;endMove(r);if(!dragged)return;skip=true;r?moveSel(r.dataset.id,at):render()});
+document.addEventListener('pointerup',e=>{if(!mv||e.pointerId!==mv.p)return;const dragged=!!mv.ghost,r=dragged&&under(e);if(r)aim(e);const at=r?spotIn(r):0,M=r&&mv.map;endMove(r);if(!dragged)return;skip=true;M?swapSel(r.dataset.id,M):r?moveSel(r.dataset.id,at):render()});
 document.addEventListener('pointercancel',e=>{if(mv&&e.pointerId===mv.p){endMove();render()}});
 /* plan mode. A day's plan is its own document, settings/plan-DATE: {date, at:[{t: start in ms, id: activity}], done:[the same]}, so
    nothing that saves a day, an activity or the settings (a page still on an older version included) ever writes over it.
