@@ -299,7 +299,7 @@ body.timetop .foot.clock{margin:0 0 8px}
 /* day start and day end sit right under the four buttons, as wide as they are */
 #stowbar .foot.clock{align-self:flex-end;width:194px;gap:6px}
 /* elapsed time in the center of the top row; the arrow hangs off the left so the time itself stays centered */
-.foot.clock{position:relative}.foot.clock>#b-el#b-el{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);flex:none;display:grid;place-items:center;min-width:88px;height:44px;min-height:44px;padding:0 8px;border:0;background:none}.foot.clock #b-el>span{position:relative;font-size:22px;line-height:1;color:var(--ink)}#b-el svg{position:absolute;right:100%;top:50%;margin:-10px 5px 0 0;color:#fff}#b-el>span{display:grid;place-items:center}#b-el b{grid-area:1/1;position:relative;font-weight:400;white-space:nowrap}#b-el .live{animation:elout 4s both}#b-el .live+b{animation:elin 4s both}@keyframes elout{0%,80%{opacity:1}92%,100%{opacity:0}}@keyframes elin{0%,88%{opacity:0}100%{opacity:1}}
+.foot.clock{position:relative}.foot.clock>#b-el#b-el{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);flex:none;display:grid;place-items:center;min-width:88px;height:44px;min-height:44px;padding:0 8px;border:0;background:none}.foot.clock #b-el>span{position:relative;font-size:calc(12.5px*var(--fs,1));font-weight:400;line-height:1;color:var(--soft)}#b-el b{font-weight:400}#b-el svg{position:absolute;right:100%;top:50%;width:1.2em;height:1.2em;margin:-.6em .35em 0 0;color:#fff;animation:elout 4s both}@keyframes elout{0%,80%{opacity:1}100%{opacity:0}}
 </style>
 <div id="view"></div></main>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
@@ -403,12 +403,10 @@ const endMs=()=>{const d=new Date(startMs()),[h,m]=view.bed.split(':');d.setHour
 /* since the last coloured bar: the time after the start that no checked block covers */
 const lastGap=()=>{const b=cur(),n=tasks().filter(x=>!x.end).reduce((a,x)=>a+(b[x.id]||[]).filter(Boolean).length,0),t=startMs()+n*18e5;return !startMs()?0:Math.max(0,Math.floor((Date.now()-t)/1e3))};
 /* the same seconds counting up, or counting down from 30 minutes; past 30 it goes below zero.
-   At rest it reads in minutes; for 4 seconds after a tap it shows the arrow and running seconds */
-const elSec=()=>view.eldown?1800-lastGap():lastGap();
-const elText=()=>{const s=elSec();return (s<=-60?'−':'')+dur(Math.abs(s)*1e3)};
-const elLive=()=>{const s=elSec(),a=Math.abs(s),h=Math.floor(a/3600),m=Math.floor(a/60)%60;return (s<0?'−':'')+(h?h+':'+pad(m):m)+':'+pad(a%60)};
-const EL=4000;let elTap=0,elTimer;
-const elBtn=()=>{const a=Date.now()-elTap,on=a<EL,d=on?' style="animation-delay:-'+a+'ms"':'';return '<button type="button" id="b-el" data-a="elflip" aria-description="'+(view.eldown?'Counting down from 30 minutes':'Counting up since the last check')+'. Tap to switch"><span>'+(on?'<b class="live" aria-hidden="true"'+d+'><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(view.eldown?'M12 4v16M5 13l7 7 7-7':'M12 20V4M5 11l7-7 7 7')+'"/></svg><i id="t-live" style="font-style:normal">'+elLive()+'</i></b>':'')+'<b id="t-el"'+d+'>'+elText()+'</b></span></button>'};
+   Always runs in seconds, in the size and color of the task names; the arrow shows for 4 seconds after a tap */
+const elText=()=>{const s=view.eldown?1800-lastGap():lastGap(),a=Math.abs(s),h=Math.floor(a/3600),m=Math.floor(a/60)%60;return (s<0?'−':'')+(h?h+':'+pad(m):m)+':'+pad(a%60)};
+const EL=4000;let elTap=0;
+const elBtn=()=>{const a=Date.now()-elTap;return '<button type="button" id="b-el" data-a="elflip" aria-description="'+(view.eldown?'Counting down from 30 minutes':'Counting up since the last check')+'. Tap to switch"><span>'+(a<EL?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="animation-delay:-'+a+'ms"><path d="'+(view.eldown?'M12 4v16M5 13l7 7 7-7':'M12 20V4M5 11l7-7 7 7')+'"/></svg>':'')+'<b id="t-el">'+elText()+'</b></span></button>'};
 const trIcon=v=>(v==='2'?[5,13]:[9]).map(y=>[2,7.2,12.4,17.6].map(x=>'M'+x+' '+y+'h4v6h-4z').join('')).join('');
 const eyeIcon=on=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'+(on?'':'<path d="M4 20L20 4"/>')+'</svg>';
 const stowed=(i,b)=>!!i.stow;
@@ -416,7 +414,7 @@ const barsIcon=on=>'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" 
 function clockCells(){if(!view.times)return '';
  return '<button id="b-start" data-a="start_at" aria-haspopup="dialog"><small>Day start</small><span>'+hm(startMs())+'</span></button><button id="b-end" data-a="end_at" aria-haspopup="dialog"><small>Day end</small><span>'+hm(endMs())+'</span></button>'}
 let clockOpen=false;
-function tickClock(){const e=$('t-el');if(e)e.textContent=elText();const l=$('t-live');if(l)l.textContent=elLive()}
+function tickClock(){const e=$('t-el');if(!e)return;const t=elText();if(e.textContent!==t)e.textContent=t}
 const VA=[['t','M5 4h14M12 20V9M8 13l4-4 4 4','top'],['m','M4 12h16M12 3v5M9 6l3 3 3-3M12 21v-5M9 18l3-3 3 3','middle'],['b','M5 20h14M12 4v11M8 11l4 4 4-4','bottom']];
 let vaOpen=false,wrOpen=false,coOpen=false,trOpen=false,tpOpen=false;
 const coIcon=()=>{const r=Math.round(view.cr/50*14*10)/10;return 'M5 21V'+(5+r)+'Q5 5 '+(5+r)+' 5H21'};
@@ -490,7 +488,7 @@ const act={ clock:()=>{clockOpen=!clockOpen;render();$('b-clock').focus()},
  start_at:()=>{dl={k:'start',id:'',val:startAt()};sheet()},
  boxalign:v=>{main={...main,boxRight:v==='r'};save('settings/main',main);render();if(dl?.k==='view'){sheet();$('ba-'+v).focus()}},
  settings:()=>{dl={k:'set',id:''};sheet()},view:()=>{dl={k:'view',id:'',was:{view:{...view},box:!!main.boxRight}};sheet()},vcancel:()=>{const w=dl?.was;dl=null;sheet();if(!w)return;if(!!main.boxRight!==w.box){main={...main,boxRight:w.box};save('settings/main',main)}setView(w.view)},
- elflip:()=>{elTap=Date.now();clearInterval(elTimer);elTimer=setInterval(()=>{tickClock();if(Date.now()-elTap>=EL)clearInterval(elTimer)},200);setView({eldown:!view.eldown})},
+ elflip:()=>{elTap=Date.now();setView({eldown:!view.eldown})},
  vset:v=>{const[k,x]=v.split(':');setView({[k]:k==='top'?x==='true':x});sheet();$('v-'+k+'-'+x)?.focus()},vflip:k=>{setView({[k]:!view[k]});sheet();$('v-'+k)?.focus()},
  stow:v=>{saveItem({...items[v],stow:true});render()},sedit:v=>{const was=dl.was;act.item(v);dl.back='stow';dl.was=was;keep()},stowlist:()=>{dl={k:'stow',id:'',was:{items:copy(items),free:!!main.stowFree}};sheet()},scancel:()=>{const w=dl?.was;dl=null;sheet();if(!w)return;for(const id in w.items){const o=w.items[id];if(JSON.stringify(items[id])!==JSON.stringify(o))saveItem({...o,gone:!!o.gone})}if(!!main.stowFree!==w.free){main={...main,stowFree:w.free};save('settings/main',main)}render()},stowflip:v=>{saveItem({...items[v],stow:!items[v].stow});render();sheet();$('stowflip-'+v)?.focus()},tlflip:v=>{saveItem({...items[v],hide:!items[v].hide});render();sheet();$('tlflip-'+v)?.focus()},
  stowfree:()=>{main={...main,stowFree:!main.stowFree};save('settings/main',main);render();if(dl?.k==='stow'){sheet();$('stowfree-free')?.focus()}},
@@ -688,7 +686,7 @@ function startSync(){const script=n=>new Promise((yes,no)=>{const e=document.cre
 const die=()=>{dead='This page lost its connection to your saved data. Close it and open it again.';render()};
 const tick=()=>{const t=today();if(t!==now){now=t;render()}};
 addEventListener('visibilitychange',()=>{if(document.hidden)Object.keys(pend).forEach(pump);else{tick();tickLog()}});
-async function boot(d){h=self.claude?.hot;applyView();render();setInterval(tick,60000);setInterval(tickLog,10000);setTimeout(()=>{slow=1;note()},10000);
+async function boot(d){h=self.claude?.hot;applyView();render();setInterval(tick,60000);setInterval(tickLog,10000);setInterval(()=>{if(!document.hidden&&ok())tickClock()},250);setTimeout(()=>{slow=1;note()},10000);
  db=self.claude?.use?await claude.use('db').catch(()=>null):localDb();if(store)startSync();if(!db){dead='Saved data is not available here. Sign in to Claude and open this page again.';return render()}
  let back=d?.v===2?d.dl:null;const got=()=>{if(ok()&&!Object.keys(items).length)seed();if(ok()&&!main.sleepFree)freeSleep();if(ok())pullView();render();if(back&&ok()){dl=back;back=null;if(!dl.id||items[dl.id]||dl.k==='tpl')sheet();else dl=null}};
  const list=(q,name,o,f)=>{const seen={};for(const s of q.docs){seen[s.id]=1;if(!lock(name+'/'+s.id))o[s.id]=f(s)}if(!q.metadata.fromCache){for(const k in o)if(!seen[k]&&!lock(name+'/'+k))delete o[k];ready[name]=1}got()};
