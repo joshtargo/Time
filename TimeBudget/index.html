@@ -316,6 +316,8 @@ body.planning #grid{display:none!important}body.planning main.wrap{padding-top:6
 #pgrid button{position:relative;min-height:0;padding:0;border-radius:var(--cr,15%)!important;background:var(--pan)}
 #pgrid .pl{background:#000;box-shadow:inset 0 0 0 2px var(--c);touch-action:none}#pgrid .solid{background:var(--c);touch-action:none}#pgrid .solid.on{background:var(--c);box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3px #0008}
 #pgrid .on{background:color-mix(in srgb,var(--c) 45%,#000);box-shadow:inset 0 0 0 2px #fff}
+/* rows with nothing left have no eye button here, so their names need no room for it */
+body.planning #list .row.none .lab{padding-right:8px}
 /* a planned square swells under the finger; a selected one carries the four-way arrow: it can be moved */
 #pgrid :is(.pl,.solid):active{transform:scale(1.12);z-index:2}
 #pgrid .on::after{content:'';position:absolute;inset:16%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);pointer-events:none}
@@ -334,7 +336,7 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main.
 </style>
 <div id="view"></div></main>
 <!-- BUILD NUMBER: raise by 1 with every push -->
-<div id="ver">build 179</div>
+<div id="ver">build 180</div>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="sync" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5a4.8 4.8 0 0 1-.5 9.5z"/><path d="M9 13.6l2.2 2.2 4-4.2"/></svg></div>
