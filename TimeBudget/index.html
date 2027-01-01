@@ -343,13 +343,12 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main.
 body.gridview #grid{display:none!important}
 #mgrid{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0 6px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}@media (max-height:520px){#mgrid{position:static}}
 #mgrid #pgrid{justify-content:start;grid-template-columns:repeat(var(--across),var(--pc,26px));gap:var(--pg,4px)}#mgrid #pgrid .hid{opacity:.35}
-#mgrid #pgrid .late{background-image:linear-gradient(#fff,#fff);background-size:100% 3px;background-position:bottom;background-repeat:no-repeat}
 #mgrid #pgrid .aim{background:color-mix(in srgb,var(--c) 30%,#000);box-shadow:inset 0 0 0 3px var(--c)}
 #aimt{position:fixed;z-index:9;left:50%;transform:translateX(-50%);height:40px;display:flex;align-items:center;padding:0 16px;background:var(--bg);border-radius:8px;font-size:21px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
 </style>
 <div id="view"></div></main>
 <!-- BUILD NUMBER: raise by 1 with every push -->
-<div id="ver">build 189</div>
+<div id="ver">build 190</div>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="sync" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5a4.8 4.8 0 0 1-.5 9.5z"/><path d="M9 13.6l2.2 2.2 4-4.2"/></svg></div>
@@ -786,7 +785,7 @@ function pdraw(s=ses,away=''){if(!$('pgrid'))return;const r=s?s.fix||papply(s):{
  const ids=[...new Set(r.g.map(x=>x.id))];
  $('pread').innerHTML=away||!on.length?'<span>'+(away||pmsg||(r.c.some(Boolean)?'Slide any square to move it':'Drag blocks onto the grid'))+'</span>':(ids.length===1?'<span>'+esc(it(ids[0]).name)+'</span>':'')+'<b>'+hm(t0+on[0]*HALF)+' – '+hm(t0+(on[on.length-1]+1)*HALF)+'</b>';
  for(const k of['p-drop','p-left','p-right'])$(k).disabled=!ses;pnow()}
-function pnow(){if(!$('pgrid'))return;const n=(Date.now()-startMs())/HALF,e=$('pnow')||Object.assign(document.createElement('b'),{id:'pnow'});if(!planOn)for(let k=0;k<48;k++){const q=$('pc-'+k);q.classList.toggle('late',k+1<=n&&!q.classList.contains('solid'))}if(n<0||n>=48)return e.remove();e.style.left=n%1*100+'%';$('pc-'+Math.floor(n)).append(e)}
+function pnow(){if(!$('pgrid'))return;const n=(Date.now()-startMs())/HALF,e=$('pnow')||Object.assign(document.createElement('b'),{id:'pnow'});if(n<0||n>=48)return e.remove();e.style.left=n%1*100+'%';$('pc-'+Math.floor(n)).append(e)}
 /* same gestures as the rows outside plan mode: slide takes one block (or all the selected ones), long press selects, then drags */
 const pat=e=>{const a=$('pc-0').getBoundingClientRect(),z=$('pc-47').getBoundingClientRect(),n=(v,lo,hi,k)=>Math.max(0,Math.min(k-1,Math.floor((v-lo+2)/(hi-lo+4)*k)));const c=planOn?8:ACROSS;return e.clientY>z.bottom+24?null:n(e.clientY,a.top,z.bottom,48/c)*c+n(e.clientX,a.left,z.right,c)};
 document.addEventListener('pointerdown',e=>{if(!planOn||pd||$('dlg').open)return;if(pmsg){pmsg='';pdraw()}});
