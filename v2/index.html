@@ -347,7 +347,7 @@ body.gridview #grid{display:none!important}
 </style>
 <div id="view"></div></main>
 <!-- BUILD NUMBER: raise by 1 with every push -->
-<div id="ver">build 190</div>
+<div id="ver">build 191</div>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="sync" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5a4.8 4.8 0 0 1-.5 9.5z"/><path d="M9 13.6l2.2 2.2 4-4.2"/></svg></div>
@@ -593,7 +593,7 @@ const act={ gridv:()=>{ses=null;setView({grid:!view.grid})},/* its icon is the v
  newday:()=>{dl=null;sheet();const old=copy(days[now]||{date:now}),was=cur(),b=cur();for(const k in b)b[k]=zeros(b[k].length);const t=Date.now(),any=Object.values(was).some(a=>a.some(Boolean));days[now]={...(days[now]||{}),t0:t,ev:[...(days[now]?.ev||[]),{t,a:'new day'}],rounds:[...(days[now]?.rounds||[]),...(any?[{t,blocks:was}]:[])]};const pd0=pdone();if(pd0.length)psaveAt(plans[now].at||[],[]);put(b);toast('New day started',()=>{const c=days[now];days[now]={...old,t0:old.t0||0,taps:old.taps||[],rounds:old.rounds||[],blocks:c.blocks,ev:[...(c.ev||[]),{t:Date.now(),a:'undo new day'}]};if(pd0.length)psaveAt(plans[now].at||[],pd0);put(was,old.tpl||'')})},
  look:()=>{main={...main,drain:!main.drain};save('settings/main',main);render()},
  clear:()=>{chosen.clear();render()},
- hit:(v,t)=>{if(!chosen.size&&v==='free')return;if(ro||chosen.size){const key=v+':'+t.dataset.k;chosen.has(key)?chosen.delete(key):chosen.add(key);return render()}const b=cur(),a=b[v],k=+t.dataset.k,on=!!a[k];a[k]=on?0:1;days[now]={...(days[now]||{}),taps:[...(days[now]?.taps||[]),{t:Date.now(),id:v,v:on?0:1,n:a.length,d:a.filter(Boolean).length}]};put(b,undefined,v)},
+ hit:(v,t)=>{if(!chosen.size&&v==='free')return;if(ro||chosen.size){const key=v+':'+t.dataset.k;chosen.has(key)?chosen.delete(key):chosen.add(key);return render()}const b=cur(),a=b[v],k=+t.dataset.k,on=!!a[k];ptap(v,on);a[k]=on?0:1;days[now]={...(days[now]||{}),taps:[...(days[now]?.taps||[]),{t:Date.now(),id:v,v:on?0:1,n:a.length,d:a.filter(Boolean).length}]};put(b,undefined,v)},
  log:()=>{dl={k:'log',id:''};sheet()},export:()=>{dl=null;sheet();exportCsv()},
  signin:()=>{dl=null;sheet();if(!cloud)return toast('Sign-in could not load. Check your connection');firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>toast('Sign-in failed: '+e.code))},
  signout:()=>{dl=null;sheet();firebase.auth().signOut().then(()=>toast('Signed out. Data stays on this device'))},
@@ -737,9 +737,16 @@ function psolid(){const c=Array(48).fill(null),n={};for(const id of[...full.b,..
 /* the whole grid: {id, d:1} checked, {id} planned, null free. rest gets the plans that are out of sight (covered, outside the 24 hours,
    or of a deleted activity); they are left as they are */
 function pcells(rest=[]){const c=psolid();for(const p of plans[now]?.at||[]){const s=pslot(p),x=c[s];if(s>=0&&s<48&&!x&&items[p.id]&&!items[p.id].gone)c[s]={id:p.id};else if(!x||x.d)rest.push(p)}return c}
+/* a tap on a box once blocks have been moved by hand: every checked block keeps its own half hour. Unchecking empties the latest one of
+   that activity; checking it again right away fills the same one, any other check the first one without a checked block */
+let undone=[];
+function ptap(id,off){if(!pdone().length)return;const c=psolid(),last=undone[undone.length-1];let s;
+ if(off){s=c.findLastIndex(x=>x?.id===id);if(s<0)return;c[s]=null;undone.push({id,day:now,t:startMs()+s*HALF})}
+ else{const u=last?.id===id&&last.day===now?pslot(undone.pop()):(undone=[],-1);s=u>=0&&u<48&&!c[u]?u:it(id).end?c.lastIndexOf(null):c.indexOf(null);if(s<0)return;c[s]={id,d:1}}
+ psaveAt(plans[now].at||[],c.flatMap((x,k)=>x?[{t:startMs()+k*HALF,id:x.id}]:[]))}
 function psaveAt(at,done){plans[now]={...(plans[now]||{}),date:now,at,done};save('settings/plan-'+now,plans[now])}
 function pwrite(c,rest){const t0=startMs(),list=f=>c.flatMap((x,s)=>x&&f(x)?[{t:t0+s*HALF,id:x.id}]:[]),ids=a=>a.map(x=>x?.d?x.id:0).join(),
-  moved=pdone().length||ids(c)!==ids(psolid());psaveAt([...list(x=>!x.d),...rest.filter(p=>{const x=c[pslot(p)];return !x||x.d})],moved?list(x=>x.d):[])}
+  moved=pdone().length||ids(c)!==ids(psolid());undone=[];psaveAt([...list(x=>!x.d),...rest.filter(p=>{const x=c[pslot(p)];return !x||x.d})],moved?list(x=>x.d):[])}
 /* a selection is the blocks being placed (g, each with its distance from the first), where the first one goes (at), and the grid
    without them (base). Every move starts again from base, so blocks only passed over on the way stay untouched */
 const pon=()=>ses?ses.g.map(x=>ses.at+x.off):[],psig=()=>JSON.stringify([now,startMs(),pcells()]);
