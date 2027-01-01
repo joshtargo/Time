@@ -95,7 +95,7 @@ label{display:block;margin:12px 0;font-weight:500}label input{display:block;widt
 #dlg .vrow button{min-height:44px;min-width:44px;padding:0 12px;display:grid;place-items:center}#dlg .vrow button[aria-pressed=true]{background:var(--ink,#fff);color:var(--bg,#000)}.vrow b{min-width:52px;text-align:center}
 body.topnames .row,body.topnames .free{flex-direction:column;align-items:stretch;gap:2px;padding:3px 4px 5px 0}
 body.topnames .row .lab,body.topnames .free span{width:auto;min-height:0;align-self:stretch;justify-content:flex-start;padding:3px 0 2px 8px}
-body.topnames .boxes{flex:none;grid-template-columns:repeat(8,minmax(0,38px));padding-left:6px}
+body.topnames .boxes{flex:none;grid-template-columns:repeat(8,minmax(0,38px));padding-left:4px}
 body.topnames.boxr .boxes{justify-content:end}
 #grid{padding-top:10px;padding-bottom:6px;margin-bottom:0}#nowline{top:6px;bottom:2px}
 .who{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:14px}.who span{flex:1;min-width:0;overflow-wrap:anywhere}.who #b-out{flex:none;width:auto}.who #b-in{flex:1}
@@ -123,11 +123,11 @@ body.botnames .row .lab,body.botnames .free span{padding-top:2px;padding-bottom:
 #dlg.peek>:not(.acts),#dlg.peek .acts>:not(#b-peek){opacity:.05;pointer-events:none}
 #dlg.peek #b-peek{box-shadow:0 0 0 2px var(--ink)}
 body:not(.topnames) .row .lab,body:not(.topnames) .free span{width:var(--lw,86px);white-space:nowrap;overflow-wrap:normal}
-/* colour bar: full row height, always on the left */
-.row,.free{position:relative}.row::before,.free::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--c,#fff)}
-body .row .lab,body .free span{border-left:0!important;border-right:0!important;padding-left:10px}
+/* no colour bar: the boxes carry the colour, 4px from the edge like the space above them */
+.row,.free{position:relative}
+body .row .lab,body .free span{border-left:0!important;border-right:0!important;padding-left:8px}
 body.labr .row .lab,body.labr .free span{padding-left:0}
-body.labr:not(.topnames) .row .boxes,body.labr:not(.topnames) .free .boxes{padding-left:6px}
+body.labr:not(.topnames) .row .boxes,body.labr:not(.topnames) .free .boxes{padding-left:4px}
 /* names above or below: as much room past a descender as over a capital */
 body.topnames:not(.botnames) .row .lab,body.topnames:not(.botnames) .free span{padding-top:3px;padding-bottom:calc(3px + .24em)}
 body.botnames .row .lab,body.botnames .free span{padding-top:3px;padding-bottom:.24em}
@@ -299,7 +299,7 @@ body.timetop .foot.clock{margin:0 0 8px}
 #stowbar{width:fit-content;margin-left:auto}#stowbar .foot.clock{width:0;min-width:100%;gap:6px}
 #b-names{font-size:22px!important;font-weight:700;line-height:1}#tools>#b-names[aria-pressed=true]{background:var(--ink);color:#19191b}
 /* names hidden: only the blocks, across the whole row; a row with no blocks keeps its name */
-body.nonames:not(.topnames) .row .boxes,body.nonames:not(.topnames) .free .boxes{padding-left:6px;min-height:32px}
+body.nonames:not(.topnames) .row .boxes,body.nonames:not(.topnames) .free .boxes{padding-left:4px;min-height:32px}
 body.nonames .row:has(.boxes>*) .lab,body.nonames .free:has(.boxes>*) span{display:none}
 /* elapsed time in the center of the top row; the arrow hangs off the left so the time itself stays centered */
 .foot.clock{position:relative}.foot.clock>#b-el#b-el{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);flex:none;display:grid;place-items:center;min-width:88px;height:44px;min-height:44px;padding:0 8px;border:0;background:none}.foot.clock #b-el>span{position:relative;font-size:calc(12.5px*var(--es,1));font-weight:400;line-height:1;color:var(--soft)}#dlg .vrow>div b.eprev{font-size:min(21px,calc(12.5px*var(--es,1)));font-weight:400;color:var(--soft)}#b-el b{font-weight:400}#b-el svg{position:absolute;right:100%;top:50%;width:.6em;height:.7em;margin:-.33em .4em 0 0;color:#fff;animation:elout 4s both}@keyframes elout{0%,80%{opacity:1}100%{opacity:0}}
