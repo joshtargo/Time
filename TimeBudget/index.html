@@ -327,12 +327,17 @@ body.planning #grid{display:none!important}body.planning main.wrap{padding-top:6
 /* build number: fills the space under the buttons and sits in the middle of it */
 body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main.wrap{width:100%;box-sizing:border-box;flex:none}body:not(.planning) main.wrap{padding-bottom:0}
 #ver{flex:1 0 40px;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;color:#77777d;pointer-events:none}body.planning #ver{display:none}
+/* messages such as Undo stay clear of the build number, see placeToast; taps and drops pass through them, except on Undo */
+#toast{z-index:7;min-height:44px;padding:0 4px 0 16px;box-sizing:border-box;pointer-events:none}#toast button{pointer-events:auto;min-height:44px}
+/* a cloud with a check, at the left end of the button row: everything is backed up. Comes and goes, not a button */
+#sync{position:fixed;z-index:1;width:24px;height:24px;color:#8e8e96;pointer-events:none;opacity:0;transition:opacity .6s}#sync.on{opacity:1}#sync svg{display:block;width:100%;height:100%}
 </style>
 <div id="view"></div></main>
 <!-- BUILD NUMBER: raise by 1 with every push -->
-<div id="ver">build 177</div>
+<div id="ver">build 178</div>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
 <div id="toast" role="status" hidden></div>
+<div id="sync" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5a4.8 4.8 0 0 1-.5 9.5z"/><path d="M9 13.6l2.2 2.2 4-4.2"/></svg></div>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -524,7 +529,14 @@ function sheet(){const g=$('dlg');if(!dl)return g.close();
  dl.k==='amt'?'<h2 id="dlgh">'+esc(it(e).name)+'</h2><label>Hours<input id="f-amt" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="'+esc(dl.amt)+'"></label><div class="acts"><button class="go">Save</button>'+x+'</div>':
  hd+'Template</h2><label><input aria-label="Name" id="f-name" maxlength="40" required value="'+esc(dl.name)+'" placeholder="Template name"></label><div class="acts tacts">'+(e?'<button class="go">Save</button><button type="button" data-a="tas">Save as</button><button type="button" data-a="tdel">Delete</button>':'<button class="go">Save as</button>')+(tpls().length?'<button type="button" data-a="tpick">Open</button>':'')+x+'</div>')+'</form>';
  if(!g.open)g.showModal()}
-function toast(t,f){undoFn=f;$('toast').innerHTML='<span>'+esc(t)+'</span>'+(f?'<button data-a="undo">Undo</button>':'');$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,5000)}
+function toast(t,f){undoFn=f;$('toast').innerHTML='<span>'+esc(t)+'</span>'+(f?'<button data-a="undo">Undo</button>':'');$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,5000);placeToast()}
+/* a message goes between the bottom buttons and the build number; if it doesn't fit there, just above the buttons */
+function placeToast(){const t=$('toast'),b=$('tools')?.getBoundingClientRect(),v=$('ver').getBoundingClientRect();if(t.hidden)return;t.style.top=t.style.bottom='';if(!b?.height||!v.height)return;
+ const h=t.offsetHeight,n=(v.top+v.bottom)/2-9;if(n>=innerHeight)return;
+ t.style.top=Math.round(n-b.bottom>=h+8?(b.bottom+n-h)/2:b.top-h-6)+'px';t.style.bottom='auto'}
+function placeSync(){const s=$('sync'),b=$('tools')?.getBoundingClientRect();s.hidden=!b?.height;if(b){s.style.left=document.querySelector('main').getBoundingClientRect().left+14+'px';s.style.top=Math.round((b.top+b.bottom)/2-12)+'px'}}
+let syncT;function showSync(){placeSync();$('sync').classList.add('on');clearTimeout(syncT);syncT=setTimeout(()=>$('sync').classList.remove('on'),2500)}
+const place=()=>{placeToast();placeSync()};addEventListener('scroll',place,{passive:true});addEventListener('resize',place);new ResizeObserver(place).observe(document.querySelector('main'));
 const counts=b=>Object.fromEntries(live().filter(i=>b[i.id]?.length).map(i=>[i.id,b[i.id].length]));
 const act={ plan:()=>{planOn=true;pwas=pt0=null;pmsg='';ses=null;rsel.clear();render();scrollTo(0,0)},psave:()=>{planOn=false;render();scrollTo(0,0)},
  pcancel:()=>{planOn=false;if(pday===now&&pt0){const d={...days[now]};delete d.t0;days[now]=pt0.v?{...d,t0:pt0.v}:d;put(cur())}if(pday===now&&pwas!==pstate())psaveAt(...JSON.parse(pwas));render();scrollTo(0,0)},
@@ -784,13 +796,13 @@ function localDb(){const K='time-budget';let st={},subs=[];
  return{collection:c=>coll(c),doc:p=>({onSnapshot:n=>on(()=>n(snap(p))),set:async d=>{st[p]=copy(d);st[p]._u=Date.now();keepSt();push(p)}})}}
 /* sync: signed out, nothing below touches the data */
 const CFG={apiKey:'AIzaSyDx4y9-mBHSIMfd7OYpUhSvMnLCtILBs9E',authDomain:'time-5992b.firebaseapp.com',projectId:'time-5992b',storageBucket:'time-5992b.firebasestorage.app',messagingSenderId:'592583032356',appId:'1:592583032356:web:3c997497abed234b4b22b1'};
-let store=null,cloud=null,user=null,linked=false,stops=[],syncErr='';
+let store=null,cloud=null,user=null,linked=false,stops=[],syncErr='',sent={n:0,bad:false}; /* sent: changes still on their way to the account */
 const SEEDS=['Eat','Work','Drive','Chores','Free time','Gym','Sleep'];
 const pristine=D=>Object.entries(D).every(([p,d])=>p.startsWith('items/')?SEEDS.includes(d.name):p.startsWith('days/')?!(d.taps||[]).length:!(d.at||[]).length&&!(d.templates||[]).length);
 const union=(a,b)=>[...new Map([...(a||[]),...(b||[])].map(e=>[[e.t,e.id,e.a,e.v].join(),e])).values()].sort((x,y)=>x.t-y.t);
 const joined=(p,l,r)=>l&&p.startsWith('days/')?{...r,taps:union(l.taps,r.taps),ev:union(l.ev,r.ev)}:r;
 function syncFail(e){syncErr=e.code==='permission-denied'?'Sync is blocked until the database rules are published':'Sync problem: '+(e.code||e.message);toast(syncErr)}
-function push(p){if(!linked)return;const d=copy(store.all()[p]);d._u=d._u||Date.now();cloud.doc('users/'+user.uid+'/'+p).set(d).then(()=>{syncErr=''}).catch(syncFail)}
+function push(p){if(!linked)return;const d=copy(store.all()[p]);d._u=d._u||Date.now();const u=sent;u.n++;cloud.doc('users/'+user.uid+'/'+p).set(d).then(()=>{syncErr=''}).catch(e=>{u.bad=true;syncFail(e)}).then(()=>{if(--u.n)return;if(!u.bad&&u===sent)showSync();u.bad=false})}
 function take(p,r){const l=store.all()[p];if(!l||(r._u||0)>(l._u||0))store.put(p,joined(p,l,r))}
 /* first meeting of this device and account decides whose data wins; after that the newer change wins */
 async function link(R){const L=store.all(),K='time-budget-sync',first=localStorage.getItem(K)!==user.uid,has=Object.keys(R).some(p=>p.startsWith('items/'));
@@ -800,7 +812,7 @@ async function link(R){const L=store.all(),K='time-budget-sync',first=localStora
   else{up();for(const p in R)if(p.startsWith('items/')&&!L[p])cloud.doc('users/'+user.uid+'/'+p).set({...R[p],gone:true,_u:Date.now()}).catch(syncFail)}}
  else if(first)up();
  else for(const p of new Set([...Object.keys(L),...Object.keys(R)])){const l=store.all()[p],r=R[p];if(!r)push(p);else if(!l||(r._u||0)>(l._u||0))store.put(p,joined(p,l,r));else if((l._u||0)>(r._u||0))push(p)}
- localStorage.setItem(K,user.uid);toast('Synced')}
+ localStorage.setItem(K,user.uid);if(!sent.n)showSync()}
 /* which copy to keep, shown with enough detail to tell them apart */
 function choose(R,L){const what=/Android|iPhone|iPad/i.test(navigator.userAgent)?'phone':'computer',about=D=>{const v=Object.entries(D),n=v.filter(([p,d])=>p.startsWith('items/')&&!d.gone).length,c=v.reduce((k,[p,d])=>k+(p.startsWith('days/')?(d.taps||[]).filter(e=>e.v).length:0),0),t=Math.max(0,...v.map(([p,d])=>d._u||0));
  return n+' activities, '+c+' checks'+(t?', last changed '+new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'')};
@@ -810,7 +822,7 @@ function watch(){const got={};let asked=false;for(const c of['items','days','set
   if(linked)for(const p in R)take(p,R[p]);else{got[c]=R;if(got.items&&got.days&&got.settings&&!asked){asked=true;link({...got.items,...got.days,...got.settings})}}},syncFail))}
 function startSync(){const script=n=>new Promise((yes,no)=>{const e=document.createElement('script');e.src='https://www.gstatic.com/firebasejs/13.5.1/firebase-'+n+'-compat.js';e.onload=yes;e.onerror=no;document.head.appendChild(e)});
  (window.firebase?Promise.resolve():script('app').then(()=>Promise.all([script('auth'),script('firestore')]))).then(()=>{firebase.initializeApp(CFG);cloud=firebase.firestore();cloud.settings({ignoreUndefinedProperties:true,merge:true});
-  firebase.auth().onAuthStateChanged(u=>{stops.forEach(f=>f());stops=[];linked=false;syncErr='';user=u;if(u)watch();if(dl?.k==='set')sheet()})}).catch(()=>{})}
+  firebase.auth().onAuthStateChanged(u=>{stops.forEach(f=>f());stops=[];linked=false;syncErr='';sent={n:0,bad:false};user=u;if(u)watch();if(dl?.k==='set')sheet()})}).catch(()=>{})}
 /* loading */
 const die=()=>{dead='This page lost its connection to your saved data. Close it and open it again.';render()};
 const tick=()=>{const t=today();if(t!==now){now=t;render()}};
