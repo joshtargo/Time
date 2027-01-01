@@ -42,8 +42,10 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}h
 .ctl{flex-basis:100%;display:flex;gap:6px;padding:2px 0 2px 10px}.row .ctl button{min-height:36px;border-radius:8px;padding:0 10px;font-size:14px}.row .ctl .pm{width:40px;font-size:22px;padding:0}.ctl b{align-self:center;min-width:40px;text-align:center}.ctl .sw{display:flex;align-items:center;gap:6px}.sw i{width:16px;height:16px;border-radius:4px;background:var(--c)}.ctl .grip{width:44px;margin-left:auto;background:var(--key)}
 .free{display:flex;gap:6px;padding:3px 4px 3px 0;margin-bottom:4px;align-items:center}.free span{width:86px;flex:none;padding-left:10px;font-size:12.5px;line-height:1.1;font-weight:600;color:var(--soft)}.free small{display:block}.boxes .blank{min-height:0;aspect-ratio:auto!important;height:14px}.boxes .blank.sel,.picking .boxes .blank{height:auto;aspect-ratio:1!important}.free .boxes i{height:14px;border:1.5px dashed #6a6a72;border-radius:4px}
 #grid{position:sticky;top:0;z-index:3;background:var(--bg);padding:4px 0;margin-top:-4px}
+.boxes button[data-a=hit]{touch-action:none}body:has(.boxes .sel) .boxes button:not(.sel){touch-action:manipulation}
 .boxes button.sel{background:#ffffff80!important;border:2.5px dashed #fff!important;box-shadow:none!important;touch-action:none}.boxes .blank{background:none!important;border:1.5px dashed #8a8a92}
 .boxes i.peek{display:block;aspect-ratio:1;height:auto;border-radius:5px;border:2px dashed var(--c,#fff);background:color-mix(in srgb,var(--c,#fff) 45%,transparent);pointer-events:none}
+.boxes button.out{display:none}
 #ghost{position:fixed;z-index:9;pointer-events:none;background:#fff;color:#19191b;border-radius:10px;padding:8px 14px;font-weight:700;transform:translate(-50%,-140%)}
 #selbar{position:fixed;left:10px;right:10px;bottom:10px;z-index:8;max-width:440px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--ink);color:#19191b;border-radius:12px;padding:6px 6px 6px 14px;font-weight:600;font-size:14px}#selbar button{background:#0001;color:#19191b}
 .fill .boxes button[aria-pressed=false]{background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
@@ -346,12 +348,13 @@ const checks=()=>taps().filter(e=>e.v);
 const since=()=>{const l=checks().pop(),t0=days[now]?.t0||0;return t0&&(!l||l.t<t0)?dur(Date.now()-t0)+' since day started':l?dur(Date.now()-l.t)+' since last tap':'no taps yet'};
 let logOpen=false,chosen=new Set(),mv=null,skip=false;
 /* move the selected half hours onto a task, or back to unallocated */
-function moveSel(to){if(!chosen.size||!ok())return;const old=cur(),b=cur(),moved=[],take={};
- for(const key of chosen){const[id,k]=key.split(':');if(id===to)continue;if(id==='free'){moved.push(0);continue}(take[id]=take[id]||[]).push(+k)}
- for(const id in take){const vals=b[id],out=new Set(take[id]);take[id].forEach(k=>moved.push(vals[k]));b[id]=vals.filter((_,k)=>!out.has(k))}
- if(!moved.length){chosen.clear();return render()}
- if(to!=='free'){b[to]=[...(b[to]||[]),...moved]}
- put(b);toast('Moved '+hrs(moved.length)+' to '+(to==='free'?'unallocated':it(to).name),()=>put(old))}
+/* move the chosen boxes to a task, at a given place among its other boxes, or at the end */
+function moveSel(to,at){if(!chosen.size||!ok())return;const old=cur(),b=cur(),moved=[],take={},spot=at!==undefined&&to!=='free';let came=0;
+ for(const key of chosen){const[id,k]=key.split(':');if(id===to&&!spot)continue;if(id!==to)came++;if(id==='free'){moved.push(0);continue}(take[id]=take[id]||[]).push(+k)}
+ for(const id of spot?live().map(i=>i.id).filter(id=>take[id]):Object.keys(take)){const vals=b[id],out=new Set(take[id]);if(spot)take[id].sort((x,y)=>x-y);take[id].forEach(k=>moved.push(vals[k]));b[id]=vals.filter((_,k)=>!out.has(k))}
+ if(to!=='free'&&moved.length){const a=[...(b[to]||[])];a.splice(spot?at:a.length,0,...moved);b[to]=a}
+ if(!moved.length||!came&&b[to].join()===old[to].join()){chosen.clear();return render()}
+ put(b);toast(came?'Moved '+hrs(came)+' to '+(to==='free'?'unallocated':it(to).name):'Reordered '+it(to).name,()=>put(old))}
 /* one file: what happened, in time order, then how each day ended up */
 function csvText(){const q=x=>/[",\n]/.test(x)?'"'+String(x).replace(/"/g,'""')+'"':x,stamp=t=>t?iso(new Date(t))+' '+new Date(t).toTimeString().slice(0,8):'',h=n=>n===undefined?'':n/2,out=[['day','time','event','task','planned_hours','done_hours']];
  for(const day of Object.keys(days).sort()){const d=days[day],ev=[...(d.taps||[]).map(e=>({...e,a:e.v?'check':'uncheck'})),...(d.ev||[])].sort((a,b)=>a.t-b.t);
@@ -432,7 +435,7 @@ function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date
 /* drawing */
 function note(){$('note').innerHTML=dead?esc(dead):Object.keys(failed).length?'Some changes were not saved. <button data-a="retry">Try again</button>':slow&&!ok()?'Still trying to reach your saved data.':temp}
 const same=(t,b)=>live().every(i=>(t.n[i.id]||0)===(b[i.id]?.length||0));
-function render(){if(drag)return;if(window.holding){window.missed=true;return}const f=document.activeElement?.id,b=ok()?cur():{},L=tasks(),tot=used(b);note();
+function render(){if(drag||mv?.ghost)return;if(window.holding){window.missed=true;return}const f=document.activeElement?.id,b=ok()?cur():{},L=tasks(),tot=used(b);note();
  const seg=(i,done)=>'<i'+(done?' class="done"':'')+' style="--c:'+i.color+'"></i>',bar=[],pinned=[],F=L,ck=i=>(b[i.id]||[]).filter(Boolean).length,out=i=>i.hide||(view.hidet&&(b[i.id]||[]).length>0&&ck(i)===b[i.id].length),add=i=>{if(!out(i)&&!view.hideb)(i.end?pinned:bar).push(seg(i,1))};
  tl={n:48-F.reduce((a,i)=>a+(out(i)?(b[i.id]||[]).length:view.hideb?ck(i):0),0),lead:F.reduce((a,i)=>a+(!i.end&&(out(i)||view.hideb)?ck(i):0),0)};
  if(main.tapOrder){const left={},seq=[];for(const i of F)left[i.id]=(b[i.id]||[]).filter(Boolean).length;
@@ -544,28 +547,42 @@ $('dlg').addEventListener('submit',e=>{e.preventDefault();if(!dl||!ok())return;c
  dl=null;sheet();render();if(d.back){dl={k:d.back,id:'',was:d.was};sheet()}});
 /* tap a task name or empty part of a row to drop the selection there */
 document.addEventListener('click',e=>{if(skip){skip=false;e.stopPropagation();return}if(!chosen.size||e.target.closest('.boxes button,.eye,#stowbar,.ctl,#selbar,.foot'))return;const r=e.target.closest('.row,.free');if(r){e.stopPropagation();moveSel(r.dataset.id)}},true);
-/* long press a box to start selecting */
+/* slide a box to move just that one; long press it to start selecting several */
 let hold=null;
 function unhold(){if(!hold)return;clearTimeout(hold.t);const done=hold.done;hold=null;if(done)render()}
-document.addEventListener('pointerdown',e=>{const t=e.target.closest('.boxes button[data-a=hit]');if(!t||hold||t.classList.contains('sel')||e.button||!ok())return;
- hold={p:e.pointerId,x:e.clientX,y:e.clientY,t:setTimeout(()=>{hold.done=skip=true;chosen.add(t.dataset.v+':'+t.dataset.k);t.classList.add('sel');navigator.vibrate?.(20);mv={p:hold.p,x:hold.x,y:hold.y}},450)}});
+document.addEventListener('pointerdown',e=>{const t=e.target.closest('.boxes button[data-a=hit]');if(!t||hold||mv||t.classList.contains('sel')||e.button||!ok())return;
+ hold={p:e.pointerId,x:e.clientX,y:e.clientY,el:t,t:setTimeout(()=>{hold.done=skip=true;chosen.add(t.dataset.v+':'+t.dataset.k);t.classList.add('sel');navigator.vibrate?.(20);mv={p:hold.p,x:hold.x,y:hold.y}},450)}});
 /* after the buzz the finger drags the box; it must not scroll the page instead */
 document.addEventListener('touchmove',e=>{if(hold?.done||mv?.ghost)e.preventDefault()},{passive:false});
-document.addEventListener('pointermove',e=>{if(hold&&!hold.done&&e.pointerId===hold.p&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10)unhold()});
+document.addEventListener('pointermove',e=>{if(hold&&!hold.done&&e.pointerId===hold.p&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10){const{p,x,y}=hold,el=$(hold.el.id);unhold();
+ if(chosen.size||!el||!ok())return;chosen.add(el.dataset.v+':'+el.dataset.k);el.classList.add('sel');mv={p,x,y,solo:true}}});
 for(const n of['pointerup','pointercancel'])document.addEventListener(n,e=>{if(hold&&e.pointerId===hold.p)unhold()});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.boxes'))e.preventDefault()});
 /* or drag any selected box */
 const under=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('.row,.free');
-/* preview of what a drop would add to the row under the finger */
-function peek(r){if(mv.over===r)return;mv.over=r;document.querySelectorAll('.peek').forEach(x=>x.remove());if(!r)return;const to=r.dataset.id,n=[...chosen].filter(k=>k.split(':')[0]!==to).length;
- r.querySelector('.boxes').insertAdjacentHTML('beforeend','<i class="peek"></i>'.repeat(n))}
-function endMove(){clearInterval(mv.scroll);mv.ghost?.remove();peek(null);mv=null}
+/* preview: dashed boxes sit where a drop would land. In its own row, the held box itself steps aside for them */
+const unpeek=()=>{document.querySelectorAll('.boxes .peek').forEach(x=>x.remove());document.querySelectorAll('.boxes .out').forEach(x=>x.classList.remove('out'))};
+function peek(r,e){const was=r&&r.querySelector('.boxes .peek');if(!was)unpeek();if(!r)return;const L=r.querySelector('.boxes'),to=r.dataset.id;
+ if(to==='free'){const n=[...chosen].filter(k=>!k.startsWith('free:')).length;if(!was)L.insertAdjacentHTML('beforeend','<i class="peek"></i>'.repeat(n));return}
+ /* the nearest box to the finger: its line first, then along it */
+ let near=null,best=1/0;const far=(v,a,b)=>Math.max(a-v,v-b,0);
+ for(const x of L.querySelectorAll(':scope>button:not(.out),:scope>.peek')){const q=x.getBoundingClientRect(),d=far(e.clientY,q.top,q.bottom)*1e4+far(e.clientX,q.left,q.right);if(d<best){best=d;near=x}}
+ if(near?.classList.contains('peek'))return;
+ const after=near&&(was?was.compareDocumentPosition(near)&4:e.clientX>near.getBoundingClientRect().right);
+ const P=was?[...L.querySelectorAll('.peek')]:[...chosen].map(()=>Object.assign(document.createElement('i'),{className:'peek'}));
+ if(near)near[after?'after':'before'](...P);else L.append(...P);
+ L.querySelectorAll('.sel').forEach(x=>x.classList.add('out'))}
+/* how many boxes that stay put come before the preview */
+function spotIn(r){let n=0;for(const x of r.querySelectorAll('.boxes>*')){if(x.classList.contains('peek'))break;if(!x.classList.contains('sel'))n++}return n}
+/* a lone box that lands nowhere goes back unselected */
+function endMove(landed){clearInterval(mv.scroll);mv.ghost?.remove();unpeek();if(mv.solo&&!landed)chosen.clear();mv=null}
 document.addEventListener('pointerdown',e=>{skip=false;const t=e.target.closest('.boxes button.sel');if(!t||mv||e.button)return;mv={p:e.pointerId,x:e.clientX,y:e.clientY}});
 document.addEventListener('pointermove',e=>{if(!mv||e.pointerId!==mv.p)return;mv.at=e;
  if(!mv.ghost){if(Math.hypot(e.clientX-mv.x,e.clientY-mv.y)<8)return;mv.ghost=document.body.appendChild(Object.assign(document.createElement('div'),{id:'ghost',textContent:hrs(chosen.size)}));
   mv.scroll=setInterval(()=>{const y=mv.at.clientY;if(y<90)scrollBy(0,-10);else if(y>innerHeight-90)scrollBy(0,10)},16);$('selbar')?.remove()}
- mv.ghost.style.left=e.clientX+'px';mv.ghost.style.top=e.clientY+'px';peek(under(e)||null)});
-document.addEventListener('pointerup',e=>{if(!mv||e.pointerId!==mv.p)return;const dragged=!!mv.ghost,r=dragged&&under(e);endMove();if(!dragged)return;skip=true;r?moveSel(r.dataset.id):render()});
+ mv.ghost.style.left=e.clientX+'px';mv.ghost.style.top=e.clientY+'px';aim(e)});
+function aim(e){const r=under(e)||null;if(mv.over!==r){unpeek();mv.over=r}peek(r,e)}
+document.addEventListener('pointerup',e=>{if(!mv||e.pointerId!==mv.p)return;const dragged=!!mv.ghost,r=dragged&&under(e);if(r)aim(e);const at=r?spotIn(r):0;endMove(r);if(!dragged)return;skip=true;r?moveSel(r.dataset.id,at):render()});
 document.addEventListener('pointercancel',e=>{if(mv&&e.pointerId===mv.p){endMove();render()}});
 const movable=o=>!!o&&o.classList.contains('row')&&true;
 let lift=null;
@@ -599,7 +616,7 @@ function size(){const b=document.body,c=b.classList;c.remove('sized');let n=8;
  n=Math.max(1,Math.min(8,Math.floor((w+3)/(z0*.9+3))));
  const fill=Math.floor((w-3*(n-1))/n),z=fill<=z0*1.2?fill:z0;
  b.style.setProperty('--bx',z+'px');b.style.setProperty('--n',n);c.add('sized');return n}
-function lay(){const N=size();for(const el of document.querySelectorAll('.boxes')){const b=[...el.querySelectorAll(':scope>button,:scope>i.peek')],rows=Math.ceil(b.length/N),fill=view.wr==='fill';let k=0;
+function lay(){const N=size();for(const el of document.querySelectorAll('.boxes')){const b=[...el.querySelectorAll(':scope>button:not(.out),:scope>i.peek')],rows=Math.ceil(b.length/N),fill=view.wr==='fill';let k=0;
  for(let r=0;r<rows;r++){const c=fill?Math.min(N,b.length-k):Math.floor(b.length/rows)+(r<b.length%rows?1:0);b.slice(k,k+c).forEach((x,j)=>x.style.gridColumnStart=j?'':main.boxRight?N+1-c:1);k+=c}}const pv=document.querySelector('#dlg .bprev');if(pv)pv.style.width=pv.style.height=blockPx()+'px';tickNow()}
 new MutationObserver(()=>{const b=document.querySelector('#dlg [data-v="to:bed"]'),i=$('f-bed');if(b&&i){i.style.width=b.getBoundingClientRect().width+'px';i.style.marginLeft=0;i.style.marginLeft=Math.max(0,b.getBoundingClientRect().left-i.getBoundingClientRect().left)+'px'}}).observe($('dlg'),{childList:true,subtree:true});
 function placeFs(){const b=$('fsbar'),f=view.timepos==='top'?document.getElementById('stowbar')||document.getElementById('list'):document.querySelector('.foot.clock');if(!b||!f)return;b.style.marginTop=Math.max(8,Math.round((innerHeight-f.getBoundingClientRect().bottom-scrollY)/2-22))+'px'}
