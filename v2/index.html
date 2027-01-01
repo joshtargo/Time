@@ -348,7 +348,7 @@ body.gridview #grid{display:none!important}
 </style>
 <div id="view"></div></main>
 <!-- BUILD NUMBER: raise by 1 with every push -->
-<div id="ver">build 188</div>
+<div id="ver">build 189</div>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="sync" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5a4.8 4.8 0 0 1-.5 9.5z"/><path d="M9 13.6l2.2 2.2 4-4.2"/></svg></div>
@@ -459,11 +459,14 @@ function pullView(){if(!main.disp||sameDisp())return;view={...view,...main.disp}
 function setView(o){view={...view,...o};keepView();applyView();pushView();render()}
 const span=ms=>{const m=Math.max(0,Math.floor(ms/60000));return Math.floor(m/60)+'h'+pad(m%60)+'m'};
 const endMs=()=>{const d=new Date(startMs()),[h,m]=view.bed.split(':');d.setHours(+h,+m,0,0);if(d<=startMs())d.setDate(d.getDate()+1);return d.getTime()};
-/* since the last coloured bar: the time after the start that no checked block covers */
-const lastGap=()=>{const b=cur(),n=tasks().filter(x=>!x.end).reduce((a,x)=>a+(b[x.id]||[]).filter(Boolean).length,0),f=pdone().length?psolid().indexOf(null):n,t=startMs()+(f<0?48:f)*18e5;/* once blocks were moved by hand: the first half hour without one, where the next check goes */return !startMs()?0:Math.max(0,Math.floor((Date.now()-t)/1e3))};
+/* since the last checked block: from the end of the latest one that has begun, and of those checked right after it. An empty half hour
+   further back doesn't count, nor does a block placed later on. Below zero while blocks are checked ahead, so it never stands still.
+   Blocks filling the end of the day (Sleep) are left out */
+const lastGap=()=>{const t0=startMs();if(!t0)return 0;const c=psolid(),n=Math.floor((Date.now()-t0)/HALF);let N=48;while(N&&c[N-1]&&it(c[N-1].id).end)N--;
+ let k=Math.min(n,N-1);while(k>=0&&!c[k])k--;k++;if(k>n)while(k<N&&c[k])k++;return Math.floor((Date.now()-t0-k*HALF)/1e3)};
 /* the same seconds counting up, or counting down from 30 minutes; past 30 it goes below zero.
    Always runs in seconds, in the size and color of the task names; the arrow shows for 4 seconds after a tap */
-const elText=()=>{const s=view.eldown?1800-lastGap():lastGap(),a=Math.abs(s),h=Math.floor(a/3600),m=Math.floor(a/60)%60;return (s<0?'−':'')+(h?h+':'+pad(m):m)+':'+pad(a%60)};
+const elText=()=>{const g=lastGap(),s=view.eldown?1800-g:g,a=Math.abs(s),h=Math.floor(a/3600),m=Math.floor(a/60)%60;return (s<0?'−':'')+(h?h+':'+pad(m):m)+':'+pad(a%60)};
 const EL=4000;let elTap=0;
 const elBtn=()=>{if(!view.timer)return '';const a=Date.now()-elTap;return '<button type="button" id="b-el" data-a="elflip" aria-description="'+(view.eldown?'Counting down from 30 minutes':'Counting up since the last check')+'. Tap to switch"><span>'+(a<EL?'<svg viewBox="0 0 12 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="animation-delay:-'+a+'ms"><path d="'+(view.eldown?'M6 .8v12.4M1 8.2l5 5 5-5':'M6 13.2V.8M1 5.8l5-5 5 5')+'"/></svg>':'')+'<b id="t-el">'+elText()+'</b></span></button>'};
 const trIcon=v=>(v==='2'?[5,13]:[9]).map(y=>[2,7.2,12.4,17.6].map(x=>'M'+x+' '+y+'h4v6h-4z').join('')).join('');
@@ -695,15 +698,16 @@ document.addEventListener('pointermove',e=>{if(!mv||e.pointerId!==mv.p)return;mv
  if(!mv.ghost){if(Math.hypot(e.clientX-mv.x,e.clientY-mv.y)<8)return;mv.ghost=makeGhost(mv,e,$('g-'+mv.v+'-'+mv.k),chosen.size);
   mv.scroll=setInterval(()=>{const y=mv.at.clientY,was=scrollY;const ay=aimAt(mv,mv.at).clientY,zb=($('pgrid')||$('grid')).getBoundingClientRect().bottom+8;if(mv.slot==null&&ay<Math.max(90,zb+30))scrollBy(0,-10);else if(y>innerHeight-90)scrollBy(0,10);if(scrollY!==was)aim(aimAt(mv,mv.at))},16);$('selbar')?.remove()}
  const a=aimAt(mv,e);mv.ghost.style.left=a.clientX+'px';mv.ghost.style.top=a.clientY+'px';aim(a)});
-/* rows to the day: a box dragged up onto the timeline or the grid lands in that half hour. An unchecked box becomes a plan and stays in
-   its row; a checked one moves there. slotAt: the half hour under the point, or null outside */
+/* rows to the day: a box dragged up onto the timeline or the grid lands in that half hour. Any box, checked or not, adds a plan there and
+   stays in its row, so no square that is already colored changes; only a row with every box checked moves a checked one. slotAt: the half hour under the point, or null outside */
 function slotAt(a){const sq=$('pgrid');if(planOn||!ok())return null;const z=(sq||$('grid')).getBoundingClientRect();if(!z.width||a.clientY>z.bottom+8)return null;if(sq)return pat(a);
  const t=tl.at;if(!t||!tl.V?.length)return null;const k=Math.max(0,Math.min(t.N-1,Math.floor((a.clientX-z.left-t.pad)/t.cell)))+(t.R===2&&a.clientY>z.top+10+t.tall/2?t.N:0);return tl.V[Math.min(k,tl.V.length-1)]}
-/* the n-th checked box of a row stands for its n-th checked half hour. Unchecked boxes add plans; once all are planned, they move theirs */
+/* boxes add plans while the row has unchecked ones left; once all of those are planned, they move theirs. In a row with every box checked
+   they stand for its latest checked half hours, the same ones that unchecking takes */
 function upGroup(){const rest=[],all=pcells(rest),b=cur(),from=[],g=[];
  for(const i of tasks()){const a=b[i.id]||[],ks=[...chosen].filter(k=>k.slice(0,k.lastIndexOf(':'))===i.id).map(k=>+k.slice(k.lastIndexOf(':')+1)).sort((x,y)=>x-y),
-   at=d=>all.flatMap((x,s)=>x?.id===i.id&&!!x.d===d?[s]:[]),S=at(true),Q=at(false);let room=a.filter(x=>!x).length-Q.length;
-  for(const k of ks){const nth=a.slice(0,k).filter(x=>!x===!a[k]).length;if(a[k]){if(S[nth]===undefined)continue;from.push(S[nth]);g.push({id:i.id,d:1})}
+   at=d=>all.flatMap((x,s)=>x?.id===i.id&&!!x.d===d?[s]:[]),S=at(true),Q=at(false);let room=a.filter(x=>!x).length-Q.length,late=a.every(Boolean)&&S.slice(-ks.length);
+  for(const k of ks){const nth=a.slice(0,k).filter(x=>!x===!a[k]).length;if(late){const s=late.shift();if(s===undefined)continue;from.push(s);g.push({id:i.id,d:1})}
    else if(room>0){room--;g.push({id:i.id})}else{const left=Q.filter(s=>!from.includes(s)),s=left[Math.min(nth,left.length-1)];if(s===undefined)continue;from.push(s);g.push({id:i.id})}}}
  return g.length?{rest,from,base:all.map((x,s)=>from.includes(s)?null:x),g:g.map((x,off)=>({...x,off}))}:null}
 /* plans never disturb checked blocks: they take the nearest half hours without one */
