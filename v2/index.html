@@ -311,10 +311,14 @@ body.planning #grid{display:none!important}body.planning main.wrap{padding-top:6
 #plan{position:sticky;top:0;z-index:3;background:var(--bg);padding-bottom:6px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #pread{display:flex;align-items:center;justify-content:center;gap:10px;height:40px;white-space:nowrap}#pread span{overflow:hidden;text-overflow:ellipsis;color:var(--soft);font-size:15px}#pread b{flex:none;font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
 #pgrid{display:grid;grid-template-columns:34px repeat(8,var(--pc,36px));grid-auto-rows:var(--pc,36px);gap:4px;justify-content:center}
-#pgrid small{align-self:center;font-size:11px;color:var(--soft);font-variant-numeric:tabular-nums}
+#pgrid small{align-self:center;white-space:nowrap;font-size:10px;color:var(--soft);font-variant-numeric:tabular-nums}
 #pgrid button{position:relative;min-height:0;padding:0;border-radius:var(--cr,15%)!important;background:var(--pan)}
 #pgrid .pl{background:#000;box-shadow:inset 0 0 0 2px var(--c);touch-action:none}#pgrid .solid{background:var(--c);cursor:default}
 #pgrid .on{background:color-mix(in srgb,var(--c) 45%,#000);box-shadow:inset 0 0 0 2px var(--c),0 0 0 2px #fff;z-index:1}
+/* a planned square swells under the finger; a selected one carries the four-way arrow: it can be moved */
+#pgrid .pl:active{transform:scale(1.12);z-index:2}
+#pgrid .on::after{content:'';position:absolute;inset:16%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
+#pbar #b-pstart{margin-right:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 12px;line-height:1.25;background:var(--pan);white-space:nowrap}#b-pstart small{color:var(--soft);font-size:12px;font-weight:400}#b-pstart span{font-size:16px;font-variant-numeric:tabular-nums}
 #pnow{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;pointer-events:none}
 #pctl{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}#pctl button{width:48px;height:44px;padding:0;display:grid;place-items:center}#pctl button[aria-pressed=true]{background:var(--ink);color:#19191b}#pctl i{width:10px}
 .boxes button[data-a=phit]{touch-action:none}.boxes button.psel{background:color-mix(in srgb,var(--c) 45%,#000)!important;box-shadow:inset 0 0 0 2px var(--c),0 0 0 2px #fff!important}
@@ -369,7 +373,7 @@ const taps=()=>Object.values(days).flatMap(d=>d.taps||[]).sort((a,b)=>a.t-b.t);
 const dur=ms=>{const m=Math.max(0,Math.floor(ms/60000));return m<60?m+'m':Math.floor(m/60)+'h '+pad(m%60)+'m'};
 const checks=()=>taps().filter(e=>e.v);
 const since=()=>{const l=checks().pop(),t0=days[now]?.t0||0;return t0&&(!l||l.t<t0)?dur(Date.now()-t0)+' since day started':l?dur(Date.now()-l.t)+' since last tap':'no taps yet'};
-let planOn=false,pwas=null,pday='',plans={},full={b:[],e:[]},ses=null,rsel=new Set(),pd=null;
+let planOn=false,pwas=null,pday='',plans={},full={b:[],e:[]},ses=null,rsel=new Set(),pd=null,pt0=null,pmsg='';
 let logOpen=false,chosen=new Set(),mv=null,skip=false;
 /* move the selected half hours onto a task, or back to unallocated */
 /* move the chosen boxes to a task, at a given place among its other boxes, or at the end */
@@ -511,8 +515,8 @@ function sheet(){const g=$('dlg');if(!dl)return g.close();
  if(!g.open)g.showModal()}
 function toast(t,f){undoFn=f;$('toast').innerHTML='<span>'+esc(t)+'</span>'+(f?'<button data-a="undo">Undo</button>':'');$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,5000)}
 const counts=b=>Object.fromEntries(live().filter(i=>b[i.id]?.length).map(i=>[i.id,b[i.id].length]));
-const act={ plan:()=>{planOn=true;pwas=null;ses=null;rsel.clear();render();scrollTo(0,0)},psave:()=>{planOn=false;render();scrollTo(0,0)},
- pcancel:()=>{planOn=false;if(pday===now&&pwas!==JSON.stringify(plans[now]?.at||[]))psaveAt(JSON.parse(pwas));render();scrollTo(0,0)},
+const act={ plan:()=>{planOn=true;pwas=pt0=null;pmsg='';ses=null;rsel.clear();render();scrollTo(0,0)},psave:()=>{planOn=false;render();scrollTo(0,0)},
+ pcancel:()=>{planOn=false;if(pday===now&&pt0){const d={...days[now]};delete d.t0;days[now]=pt0.v?{...d,t0:pt0.v}:d;put(cur())}if(pday===now&&pwas!==JSON.stringify(plans[now]?.at||[]))psaveAt(JSON.parse(pwas));render();scrollTo(0,0)},
  pmode:v=>{view.pmode=v;keepView();if(ses)pselect(pon());render()},pmove:d=>{if(ses){ses.at+=+d;pcommit()}},
  pdrop:()=>{if(ses){pwrite(ses.base);ses=null;render()}},
  phit:(v,t)=>{const k=v+':'+t.dataset.k;ses=null;rsel.has(k)?rsel.delete(k):rsel.add(k);render()},
@@ -585,7 +589,9 @@ document.addEventListener('pointerdown',()=>document.body.classList.remove('kb')
 $('dlg').addEventListener('input',e=>{if(!dl)return;if(e.target.id==='f-bh'||e.target.id==='f-bm'){const h=$('f-bh').value,m=$('f-bm').value;if(h!==''&&m!==''&&+h>=1&&+h<=12&&+m>=0&&+m<=59)setView({bed:pad(+h%12+($('b-ap').textContent==='PM'?12:0))+':'+pad(+m)})}if(e.target.id==='f-start'||e.target.id==='f-end')dl.val=e.target.value;if(e.target.id==='f-name')dl.name=e.target.value;if(e.target.id==='f-amt')dl.amt=e.target.value;keep()});
 $('dlg').addEventListener('submit',e=>{e.preventDefault();if(!dl||!ok())return;const d=dl,name=(d.name||'').trim();
  if(d.k==='end'){const v=$('f-end').value;if(!v)return;dl=null;sheet();return setView({bed:v})}
- if(d.k==='start'){const v=$('f-start').value;if(!v)return;dl=null;sheet();days[now]={...(days[now]||{}),t0:new Date(now+'T'+v).getTime()};put(cur());return render()}
+ if(d.k==='start'){const v=$('f-start').value;if(!v)return;dl=null;sheet();
+  const inDay=()=>(plans[now]?.at||[]).filter(p=>{const s=pslot(p);return s>=0&&s<48}).length,had=inDay();if(planOn)pt0??={v:days[now]?.t0};days[now]={...(days[now]||{}),t0:new Date(now+'T'+v).getTime()};
+  if(planOn){const n=had-inDay();pmsg='Starts '+hm(startMs())+'. '+(n>0?n+(n>1?' plans now fall':' plan now falls')+' outside the day':had?plans[now].at.some(p=>(p.t-startMs())%HALF)?'Plans are at the nearest half hour':'Plans kept their times':'')}put(cur());return render()}
  if(d.k==='amt'){const b=cur(),room=48-used(b)+(b[d.id]?.length||0),n=Math.max(0,Math.round((+d.amt||0)*2));setN(b,d.id,Math.min(n,room));put(b);if(n>room)toast('Only '+hrs(room)+' fit in the day')}
  else if(!name)return;
  else if(d.k==='item'){d.id?saveItem({...it(d.id),name,color:d.color,end:d.end,hide:d.hide,stow:d.stow}):addItem(name,d.color,d.end,d.hide,d.stow)}
@@ -655,13 +661,13 @@ function papply(s){const c=[...s.base],lo=plo(),hi=phi(),g=s.g.filter(x=>x.off<h
 function pcommit(){const r=papply(ses);ses.g=r.g;ses.at=r.at;rsel.clear();pwrite(r.c);if(!r.g.length)ses=null;else ses.sig=psig();render()}
 const pleft=(i,b,c)=>Math.max(0,(b[i.id]||[]).filter(x=>!x).length-c.filter(id=>id===i.id).length);
 const ptime=s=>{const d=new Date(startMs()+s*HALF),h=d.getHours(),m=d.getMinutes();return(h%12||12)+(m?':'+pad(m):'')+(h<12?'a':'p')};
-function planView(b,L){if(pday!==now||pwas===null){pday=now;pwas=JSON.stringify(plans[now]?.at||[]);ses=null;rsel.clear()}if(ses&&ses.sig!==psig())ses=null;const c=pcells(),ic=d=>'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>',
+function planView(b,L){if(pday!==now||pwas===null){pday=now;pwas=JSON.stringify(plans[now]?.at||[]);pt0=null;ses=null;rsel.clear()}if(ses&&ses.sig!==psig())ses=null;const c=pcells(),ic=d=>'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>',
   btn=(id,a,v,t,d,x='')=>'<button type="button" id="'+id+'" data-a="'+a+'" data-v="'+v+'" aria-label="'+t+'"'+x+'>'+ic(d)+'</button>',mode=(v,t,d)=>btn('pm-'+v,'pmode',v,t,d,' aria-pressed="'+((view.pmode==='insert')===(v==='insert'))+'"');
  for(const k of rsel){const q=k.lastIndexOf(':'),i=items[k.slice(0,q)];if(!i||+k.slice(q+1)>=pleft(i,b,c))rsel.delete(k)}
  return '<div id="plan"><div id="pread" role="status"></div><div id="pgrid" role="group" aria-label="Plan, half hours from day start">'+c.map((_,s)=>(s%8?'':'<small>'+ptime(s)+'</small>')+'<button type="button" id="pc-'+s+'" data-a="pcell" data-v="'+s+'"></button>').join('')+'</div><div id="pctl">'+
   mode('over','Overwrite what is there','M5 13h14v8H5zM12 2v8M8.5 6.5L12 10l3.5-3.5')+mode('insert','Insert and push the rest later','M5 3v18M10 12h11M16.5 7.5L21 12l-4.5 4.5')+'<i></i>'+
   btn('p-drop','pdrop','','Take out of the plan','M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')+btn('p-left','pmove',-1,'Earlier','M15 5l-7 7 7 7')+btn('p-right','pmove',1,'Later','M9 5l7 7-7 7')+'</div></div>'+
-  '<div id="list" role="group" aria-label="Blocks left to plan">'+L.filter(i=>!stowed(i,b)&&(b[i.id]||[]).some(x=>!x)).map(i=>{const n=pleft(i,b,c),e=esc(i.name);return '<div class="row'+(n?'':' none')+'" data-id="'+i.id+'" style="--c:'+i.color+'"><span class="lab">'+label(e,n)+'</span><div class="boxes">'+Array.from({length:n},(_,k)=>'<button type="button" id="ph-'+i.id+'-'+k+'" data-a="phit" data-v="'+i.id+'" data-k="'+k+'" class="'+(rsel.has(i.id+':'+k)?'psel':'')+'" aria-pressed="false" aria-label="'+e+', block to plan '+(k+1)+'"></button>').join('')+'</div></div>'}).join('')+'</div><div id="pbar"><div><button type="button" class="go" data-a="psave">Save</button><button type="button" data-a="pcancel">Cancel</button></div></div>'}
+  '<div id="list" role="group" aria-label="Blocks left to plan">'+L.filter(i=>!stowed(i,b)&&(b[i.id]||[]).some(x=>!x)).map(i=>{const n=pleft(i,b,c),e=esc(i.name);return '<div class="row'+(n?'':' none')+'" data-id="'+i.id+'" style="--c:'+i.color+'"><span class="lab">'+label(e,n)+'</span><div class="boxes">'+Array.from({length:n},(_,k)=>'<button type="button" id="ph-'+i.id+'-'+k+'" data-a="phit" data-v="'+i.id+'" data-k="'+k+'" class="'+(rsel.has(i.id+':'+k)?'psel':'')+'" aria-pressed="false" aria-label="'+e+', block to plan '+(k+1)+'"></button>').join('')+'</div></div>'}).join('')+'</div><div id="pbar"><div><button type="button" id="b-pstart" data-a="start_at" aria-haspopup="dialog"><small>Day start</small><span>'+hm(startMs())+'</span></button><button type="button" class="go" data-a="psave">Save</button><button type="button" data-a="pcancel">Cancel</button></div></div>'}
 /* whole pixels; a short window gets smaller squares so the rows stay in view */
 function psize(){const g=$('pgrid');if(g)g.style.setProperty('--pc',Math.max(24,Math.min(46,Math.floor((g.clientWidth-66)/8),Math.floor((innerHeight*.45-20)/6)))+'px')}
 addEventListener('resize',psize);
@@ -670,11 +676,12 @@ function pdraw(s=ses,away=''){if(!$('pgrid'))return;const r=s?papply(s):{c:pcell
  for(let k=0;k<48;k++){const e=$('pc-'+k),solid=k<lo?full.b[k]:k>=hi?full.e[k-hi]:'',id=r.c[k];e.className=solid?'solid':id?'pl'+(on.includes(k)?' on':''):'';e.style.setProperty('--c',solid||(id?it(id).color:''));
   e.setAttribute('aria-pressed',on.includes(k));e.setAttribute('aria-label',hm(t0+k*HALF)+', '+(solid?'done':id?it(id).name:'free'))}
  const ids=[...new Set(r.g.map(x=>x.id))];
- $('pread').innerHTML=away||!on.length?'<span>'+(away||'Drag blocks onto the grid')+'</span>':(ids.length===1?'<span>'+esc(it(ids[0]).name)+'</span>':'')+'<b>'+hm(t0+on[0]*HALF)+' – '+hm(t0+(on[on.length-1]+1)*HALF)+'</b>';
+ $('pread').innerHTML=away||!on.length?'<span>'+(away||pmsg||(r.c.some(Boolean)?'Slide a planned square to move it':'Drag blocks onto the grid'))+'</span>':(ids.length===1?'<span>'+esc(it(ids[0]).name)+'</span>':'')+'<b>'+hm(t0+on[0]*HALF)+' – '+hm(t0+(on[on.length-1]+1)*HALF)+'</b>';
  for(const k of['p-drop','p-left','p-right'])$(k).disabled=!ses;pnow()}
 function pnow(){if(!$('pgrid'))return;const n=(Date.now()-startMs())/HALF,e=$('pnow')||Object.assign(document.createElement('b'),{id:'pnow'});if(n<0||n>=48)return e.remove();e.style.left=n%1*100+'%';$('pc-'+Math.floor(n)).append(e)}
 /* same gestures as the rows outside plan mode: slide takes one block (or all the selected ones), long press selects, then drags */
 const pat=e=>{const a=$('pc-0').getBoundingClientRect(),z=$('pc-47').getBoundingClientRect(),n=(v,lo,hi,k)=>Math.max(0,Math.min(k-1,Math.floor((v-lo+2)/(hi-lo+4)*k)));return e.clientY>z.bottom+24?null:n(e.clientY,a.top,z.bottom,6)*8+n(e.clientX,a.left,z.right,8)};
+document.addEventListener('pointerdown',e=>{if(!planOn||pd||$('dlg').open)return;if(e.target.closest('#pgrid .solid'))pdraw(ses,'Already checked, so it stays put');else if(pmsg){pmsg='';pdraw()}});
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('#pgrid .pl,.boxes button[data-a=phit]');if(!t||pd||e.button||!ok())return;const row=t.dataset.a==='phit',key=row?t.dataset.v+':'+t.dataset.k:+t.dataset.v;
  pd={p:e.pointerId,x:e.clientX,y:e.clientY,row,key,t:setTimeout(()=>{pd.held=true;navigator.vibrate?.(20);if(row){ses=null;rsel.add(key);t.classList.add('psel');pdraw()}else{rsel.clear();pselect([...new Set([...(ses?.drop&&!pon().includes(key)?[]:pon()),key])]);pdraw()}},450)}});
 document.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.p)return;
