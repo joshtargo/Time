@@ -46,6 +46,9 @@ h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}h
 .boxes button.sel{background:#ffffff80!important;border:2.5px dashed #fff!important;box-shadow:none!important;touch-action:none}.boxes .blank{background:none!important;border:1.5px dashed #8a8a92}
 .boxes i.peek{display:block;aspect-ratio:1;height:auto;border-radius:5px;border:2px dashed var(--c,#fff);background:color-mix(in srgb,var(--c,#fff) 45%,transparent);pointer-events:none}
 .boxes button.out{display:none}
+/* on a touch screen the dragged block floats above the finger, a bit smaller than the squares so the lit one shows around it */
+#ghost.lifted{display:grid;place-items:center;padding:0;border-radius:20%;background:var(--c,#fff);color:#fff;text-shadow:0 0 3px #000,0 0 3px #000;font-size:12px;box-shadow:0 3px 10px #000c;transform:translate(-50%,-50%)}#ghost.lifted[hidden]{display:none}
+.boxes button.land,.boxes i.peek{background:color-mix(in srgb,var(--c,#fff) 60%,#000)!important;border:2.5px solid #fff!important;box-shadow:none!important}
 #ghost{position:fixed;z-index:9;pointer-events:none;background:#fff;color:#19191b;border-radius:10px;padding:8px 14px;font-weight:700;transform:translate(-50%,-140%)}
 #selbar{position:fixed;left:10px;right:10px;bottom:10px;z-index:8;max-width:440px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--ink);color:#19191b;border-radius:12px;padding:6px 6px 6px 14px;font-weight:600;font-size:14px}#selbar button{background:#0001;color:#19191b}
 .fill .boxes button[aria-pressed=false]{background:transparent;box-shadow:inset 0 0 0 2px var(--c)}
@@ -339,7 +342,7 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main.
 </style>
 <div id="view"></div></main>
 <!-- BUILD NUMBER: raise by 1 with every push -->
-<div id="ver">build 185</div>
+<div id="ver">build 186</div>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="sync" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5a4.8 4.8 0 0 1-.5 9.5z"/><path d="M9 13.6l2.2 2.2 4-4.2"/></svg></div>
@@ -638,14 +641,20 @@ document.addEventListener('click',e=>{if(skip){skip=false;e.stopPropagation();re
 let hold=null;
 function unhold(){if(!hold)return;clearTimeout(hold.t);const done=hold.done;hold=null;if(done)render()}
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('.boxes button[data-a=hit]');if(!t||hold||mv||t.classList.contains('sel')||e.button||!ok())return;
- hold={p:e.pointerId,x:e.clientX,y:e.clientY,el:t,t:setTimeout(()=>{hold.done=skip=true;chosen.add(t.dataset.v+':'+t.dataset.k);t.classList.add('sel');navigator.vibrate?.(20);mv={p:hold.p,x:hold.x,y:hold.y,k:+t.dataset.k}},450)}});
+ hold={p:e.pointerId,x:e.clientX,y:e.clientY,el:t,t:setTimeout(()=>{hold.done=skip=true;chosen.add(t.dataset.v+':'+t.dataset.k);t.classList.add('sel');navigator.vibrate?.(20);mv={p:hold.p,x:hold.x,y:hold.y,k:+t.dataset.k,v:t.dataset.v}},450)}});
 /* after the buzz the finger drags the box; it must not scroll the page instead */
 document.addEventListener('touchmove',e=>{if(hold?.done||mv?.ghost||pd?.go||pd?.held)e.preventDefault()},{passive:false});
 document.addEventListener('pointermove',e=>{if(hold&&!hold.done&&e.pointerId===hold.p&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10){const{p,x,y}=hold,el=$(hold.el.id);unhold();
- if(chosen.size||!el||!ok())return;chosen.add(el.dataset.v+':'+el.dataset.k);el.classList.add('sel');mv={p,x,y,k:+el.dataset.k,solo:true}}});
+ if(chosen.size||!el||!ok())return;chosen.add(el.dataset.v+':'+el.dataset.k);el.classList.add('sel');mv={p,x,y,k:+el.dataset.k,v:el.dataset.v,solo:true}}});
 for(const n of['pointerup','pointercancel'])document.addEventListener(n,e=>{if(hold&&e.pointerId===hold.p)unhold()});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.boxes'))e.preventDefault()});
 /* or drag any selected box */
+/* touch: everything aims from a spot above the finger, where the floating block is. It rises as the finger sets off, so a wobble stays put */
+function aimAt(m,e){if(e.pointerType!=='touch')return e;m.far=Math.max(m.far||0,Math.hypot(e.clientX-m.x,e.clientY-m.y));
+ return{clientX:e.clientX,clientY:e.clientY-(44+(m.box||34)/2)*Math.max(0,Math.min(1,(m.far-12)/36))}}
+function makeGhost(m,e,el,n){const g=Object.assign(document.createElement('div'),{id:'ghost',textContent:hrs(n)});
+ if(e.pointerType==='touch'){const w=m.box=el?.offsetWidth||34;g.className='lifted';g.style.width=g.style.height=Math.round(w*.8)+'px';if(n<2)g.textContent='';if(el)g.style.setProperty('--c',getComputedStyle(el).getPropertyValue('--c')||'#fff')}
+ return document.body.appendChild(g)}
 const under=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('.row,.free');
 /* the box nearest the finger: its line first, then along it */
 function nearest(list,e){let near=null,best=1/0;const far=(v,a,b)=>Math.max(a-v,v-b,0);
@@ -657,11 +666,11 @@ function landing(B,from,to){const S=[...chosen].map(k=>+k.split(':')[1]).sort((a
  for(let n=0;n<(one?B.length:1);n++)for(const d of[dc-n,dc+n]){const T=S.map(k=>spot.get([at[k][0]+dl,at[k][1]+d].join()));if(!T.includes(undefined))return new Map(S.map((k,i)=>[k,T[i]]))}
  const d=Math.max(-S[0],Math.min(B.length-1-S[S.length-1],to-from));return new Map(S.map(k=>[k,k+d]))}
 /* preview: dashed boxes sit where a drop would land. In their own row, the boxes show the result of trading places */
-const unpeek=()=>{if(mv?.look){for(const[x,c,v]of mv.look){x.classList.toggle('sel',c);x.setAttribute('aria-pressed',v)}mv.look=mv.map=null}document.querySelectorAll('.boxes .peek').forEach(x=>x.remove());document.querySelectorAll('.boxes .out').forEach(x=>x.classList.remove('out'))};
+const unpeek=()=>{if(mv?.look){for(const[x,c,v]of mv.look){x.classList.toggle('sel',c);x.classList.remove('land');x.setAttribute('aria-pressed',v)}mv.look=mv.map=null}document.querySelectorAll('.boxes .peek').forEach(x=>x.remove());document.querySelectorAll('.boxes .out').forEach(x=>x.classList.remove('out'))};
 function peek(r,e){const was=r&&r.querySelector('.boxes .peek');if(!was)unpeek();if(!r)return;const L=r.querySelector('.boxes'),to=r.dataset.id;
  if(to!=='free'&&[...chosen].every(k=>k.startsWith(to+':'))){const B=[...L.querySelectorAll(':scope>button[data-k]')],M=landing(B,mv.k,+nearest(B,e).dataset.k);
   mv.look=B.map(x=>[x,x.classList.contains('sel'),x.getAttribute('aria-pressed')]);mv.map=M;const T=new Set(M.values());
-  trade(mv.look.map(x=>x[2]),M).forEach((v,k)=>{B[k].setAttribute('aria-pressed',v);B[k].classList.toggle('sel',T.has(k))});return}
+  trade(mv.look.map(x=>x[2]),M).forEach((v,k)=>{B[k].setAttribute('aria-pressed',v);B[k].classList.remove('sel');B[k].classList.toggle('land',T.has(k))});return}
  if(to==='free'){const n=[...chosen].filter(k=>!k.startsWith('free:')).length;if(!was)L.insertAdjacentHTML('beforeend','<i class="peek"></i>'.repeat(n));return}
  const near=nearest(L.querySelectorAll(':scope>button:not(.out),:scope>.peek'),e);
  if(near?.classList.contains('peek'))return;
@@ -673,13 +682,13 @@ function peek(r,e){const was=r&&r.querySelector('.boxes .peek');if(!was)unpeek()
 function spotIn(r){let n=0;for(const x of r.querySelectorAll('.boxes>*')){if(x.classList.contains('peek'))break;if(!x.classList.contains('sel'))n++}return n}
 /* a lone box that lands nowhere goes back unselected */
 function endMove(landed){clearInterval(mv.scroll);mv.ghost?.remove();unpeek();if(mv.solo&&!landed)chosen.clear();mv=null}
-document.addEventListener('pointerdown',e=>{skip=false;const t=e.target.closest('.boxes button.sel');if(!t||mv||e.button)return;mv={p:e.pointerId,x:e.clientX,y:e.clientY,k:+t.dataset.k}});
+document.addEventListener('pointerdown',e=>{skip=false;const t=e.target.closest('.boxes button.sel');if(!t||mv||e.button)return;mv={p:e.pointerId,x:e.clientX,y:e.clientY,k:+t.dataset.k,v:t.dataset.v}});
 document.addEventListener('pointermove',e=>{if(!mv||e.pointerId!==mv.p)return;mv.at=e;
- if(!mv.ghost){if(Math.hypot(e.clientX-mv.x,e.clientY-mv.y)<8)return;mv.ghost=document.body.appendChild(Object.assign(document.createElement('div'),{id:'ghost',textContent:hrs(chosen.size)}));
-  mv.scroll=setInterval(()=>{const y=mv.at.clientY;if(y<90)scrollBy(0,-10);else if(y>innerHeight-90)scrollBy(0,10)},16);$('selbar')?.remove()}
- mv.ghost.style.left=e.clientX+'px';mv.ghost.style.top=e.clientY+'px';aim(e)});
+ if(!mv.ghost){if(Math.hypot(e.clientX-mv.x,e.clientY-mv.y)<8)return;mv.ghost=makeGhost(mv,e,$('g-'+mv.v+'-'+mv.k),chosen.size);
+  mv.scroll=setInterval(()=>{const y=mv.at.clientY,was=scrollY;if(aimAt(mv,mv.at).clientY<90)scrollBy(0,-10);else if(y>innerHeight-90)scrollBy(0,10);if(scrollY!==was)aim(aimAt(mv,mv.at))},16);$('selbar')?.remove()}
+ const a=aimAt(mv,e);mv.ghost.style.left=a.clientX+'px';mv.ghost.style.top=a.clientY+'px';aim(a)});
 function aim(e){const r=under(e)||null;if(mv.over!==r){unpeek();mv.over=r}peek(r,e)}
-document.addEventListener('pointerup',e=>{if(!mv||e.pointerId!==mv.p)return;const dragged=!!mv.ghost,r=dragged&&under(e);if(r)aim(e);const at=r?spotIn(r):0,M=r&&mv.map;endMove(r);if(!dragged)return;skip=true;M?swapSel(r.dataset.id,M):r?moveSel(r.dataset.id,at):render()});
+document.addEventListener('pointerup',e=>{if(!mv||e.pointerId!==mv.p)return;const dragged=!!mv.ghost,a=aimAt(mv,e),r=dragged&&under(a);if(r)aim(a);const at=r?spotIn(r):0,M=r&&mv.map;endMove(r);if(!dragged)return;skip=true;M?swapSel(r.dataset.id,M):r?moveSel(r.dataset.id,at):render()});
 document.addEventListener('pointercancel',e=>{if(mv&&e.pointerId===mv.p){endMove();render()}});
 /* plan mode. A day's plan is its own document, settings/plan-DATE: {date, at:[{t: start in ms, id: activity}], done:[the same]}, so
    nothing that saves a day, an activity or the settings (a page still on an older version included) ever writes over it.
@@ -745,8 +754,8 @@ document.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.p)return;
  if(!pd.go){if(Math.hypot(e.clientX-pd.x,e.clientY-pd.y)<(pd.held?8:10))return;clearTimeout(pd.t);
   if(pd.row){ses=null;if(!rsel.has(pd.key)){rsel.clear();rsel.add(pd.key)}pd.go=prows(0);pd.grab=0;document.querySelectorAll('.boxes [data-a=phit]').forEach(x=>x.classList.toggle('psel',rsel.has(x.dataset.v+':'+x.dataset.k)))}
   else{rsel.clear();document.querySelectorAll('.psel').forEach(x=>x.classList.remove('psel'));if(!pon().includes(pd.key))pselect([pd.key]);pd.go={...ses};pd.grab=pd.key-ses.at}
-  pd.ghost=document.body.appendChild(Object.assign(document.createElement('div'),{id:'ghost',textContent:hrs(pd.go.g.length)}))}
- const at=pat(e);pd.at=at;pd.ghost.hidden=at!==null;pd.ghost.style.left=e.clientX+'px';pd.ghost.style.top=e.clientY+'px';
+  pd.ghost=makeGhost(pd,e,$(pd.row?'ph-'+pd.key.replace(/:(\d+)$/,'-$1'):'pc-'+pd.key),pd.go.g.length)}
+ const a=aimAt(pd,e),at=pat(a);pd.at=at;pd.ghost.hidden=at!==null&&e.pointerType!=='touch';pd.ghost.style.left=a.clientX+'px';pd.ghost.style.top=a.clientY+'px';
  at===null?pdraw({...pd.go,g:[]},pd.row?'Drag blocks onto the grid':pd.go.g.some(x=>x.d)?'Let go to uncheck and put back':'Let go to put back'):pdraw({...pd.go,at:at-pd.grab})});
 function pfinish(e,cancel){if(!pd||e.pointerId!==pd.p)return;const d=pd;clearTimeout(d.t);d.ghost?.remove();pd=null;
  if(!d.go){if(d.held){skip=true;render()}else if(d.missed)setTimeout(render,80);return}
