@@ -323,12 +323,13 @@ body.planning #grid{display:none!important}body.planning main.wrap{padding-top:6
 #pctl{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}#pctl button{width:48px;height:44px;padding:0;display:grid;place-items:center}#pctl button[aria-pressed=true]{background:var(--ink);color:#19191b}#pctl i{width:10px}
 .boxes button[data-a=phit]{touch-action:none}.boxes button.psel{background:color-mix(in srgb,var(--c) 45%,#000)!important;box-shadow:inset 0 0 0 2px var(--c),0 0 0 2px #fff!important}
 #pbar{position:fixed;z-index:8;left:0;right:0;bottom:0;background:linear-gradient(transparent,#000 14px);padding:20px 10px 10px;pointer-events:none}#pbar div{max-width:440px;margin:auto;display:flex;justify-content:flex-end;gap:8px}#pbar button{pointer-events:auto;min-width:84px}
-/* version number: always in view on a thin strip at the bottom; popups and bars cover it */
-#ver{position:fixed;z-index:2;left:0;right:0;bottom:0;height:16px;font-size:10px;line-height:14px;text-align:center;color:#77777d;background:var(--bg);pointer-events:none}main.wrap{padding-bottom:22px}
+/* build number: fills the space under the buttons and sits in the middle of it */
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main.wrap{width:100%;box-sizing:border-box;flex:none}body:not(.planning) main.wrap{padding-bottom:0}
+#ver{flex:1 0 40px;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;color:#77777d;pointer-events:none}body.planning #ver{display:none}
 </style>
 <div id="view"></div></main>
-<!-- VERSION: raise by 1 with every push -->
-<div id="ver">v2</div>
+<!-- BUILD NUMBER: raise by 1 with every push -->
+<div id="ver">build 177</div>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
 <div id="toast" role="status" hidden></div>
 <script>
