@@ -335,7 +335,7 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main.
 </style>
 <div id="view"></div></main>
 <!-- BUILD NUMBER: raise by 1 with every push -->
-<div id="ver">build 180</div>
+<div id="ver">build 181</div>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="sync" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5a4.8 4.8 0 0 1-.5 9.5z"/><path d="M9 13.6l2.2 2.2 4-4.2"/></svg></div>
@@ -441,7 +441,7 @@ function setView(o){view={...view,...o};keepView();applyView();pushView();render
 const span=ms=>{const m=Math.max(0,Math.floor(ms/60000));return Math.floor(m/60)+'h'+pad(m%60)+'m'};
 const endMs=()=>{const d=new Date(startMs()),[h,m]=view.bed.split(':');d.setHours(+h,+m,0,0);if(d<=startMs())d.setDate(d.getDate()+1);return d.getTime()};
 /* since the last coloured bar: the time after the start that no checked block covers */
-const lastGap=()=>{const b=cur(),n=tasks().filter(x=>!x.end).reduce((a,x)=>a+(b[x.id]||[]).filter(Boolean).length,0),t=startMs()+n*18e5;return !startMs()?0:Math.max(0,Math.floor((Date.now()-t)/1e3))};
+const lastGap=()=>{const b=cur(),n=tasks().filter(x=>!x.end).reduce((a,x)=>a+(b[x.id]||[]).filter(Boolean).length,0),f=pdone().length?psolid().indexOf(null):n,t=startMs()+(f<0?48:f)*18e5;/* once blocks were moved by hand: the first half hour without one, where the next check goes */return !startMs()?0:Math.max(0,Math.floor((Date.now()-t)/1e3))};
 /* the same seconds counting up, or counting down from 30 minutes; past 30 it goes below zero.
    Always runs in seconds, in the size and color of the task names; the arrow shows for 4 seconds after a tap */
 const elText=()=>{const s=view.eldown?1800-lastGap():lastGap(),a=Math.abs(s),h=Math.floor(a/3600),m=Math.floor(a/60)%60;return (s<0?'−':'')+(h?h+':'+pad(m):m)+':'+pad(a%60)};
