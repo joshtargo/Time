@@ -613,14 +613,14 @@ main={...main,tapOrder:!main.tapOrder};save('settings/main',main);render();toast
 function slot(el,dy){let d=$('slot');if(!d){d=document.createElement('div');d.id='slot';document.body.appendChild(d)}const r=el.getBoundingClientRect();
  d.style.cssText='left:'+(r.left+scrollX)+'px;top:'+(r.top-dy+scrollY)+'px;width:'+r.width+'px;height:'+r.height+'px';d.style.borderRadius=getComputedStyle(el).borderRadius}
 function seed(){const b={};[['Eat',4,'#ff8a3d'],['Work',16,'#5b8cff'],['Drive',2,'#ffdc1f'],['Chores',4,'#3ddc84'],['Free time',4,'#f45ee0'],['Gym',2,'#ff5252'],['Sleep',16,'#85868c']].forEach(([name,n,color],k)=>{const id=name==='Sleep'?'sleep':uid();saveItem({id,name,color,order:k+1});b[id]=zeros(n)});put(b)}
-/* eight boxes to a line; longer tasks split evenly, any extra on the upper lines */
-/* block size is relative to the size that fills the row; bigger blocks mean fewer per line */
+/* each line holds as many boxes as fit; longer tasks wrap, or split evenly with any extra on the upper lines */
+/* block size is relative to eight across; smaller blocks mean more per line, bigger ones fewer */
 function size(){const b=document.body,c=b.classList;c.remove('sized');let n=8;
  const el=document.querySelector('.row:not(.none) .boxes');if(!el)return n;
  const pad=()=>parseFloat(getComputedStyle(el).paddingLeft);
- if(view.va!=='m'){if(view.bs===1)return n;
+ if(view.va!=='m'){
   const w=el.clientWidth-pad(),z=Math.floor(Math.min((w-21)/8,38)*view.bs);
-  if(z>0){n=Math.max(1,Math.min(8,Math.floor((w+3)/(z+3))));b.style.setProperty('--bx',z+'px');b.style.setProperty('--n',n);c.add('sized')}
+  if(z>0){n=Math.max(1,Math.floor((w+3)/(z+3)));b.style.setProperty('--bx',z+'px');b.style.setProperty('--n',n);c.add('sized')}
   return n}
  /* names beside: the name column is the longest name plus 0.4 of a square */
  b.style.setProperty('--lw','86px');const room=el.clientWidth-pad()+86,z0=Math.floor((room-86-21)/8*view.bs);
@@ -628,7 +628,7 @@ function size(){const b=document.body,c=b.classList;c.remove('sized');let n=8;
  const text=Math.ceil(Math.max(0,...[...document.querySelectorAll('.row:not(.none) .lab,.free:not(.none) span')].map(x=>x.getBoundingClientRect().width)));
  b.style.setProperty('--lw',Math.max(text,text+Math.round(z0*.4)-(parseFloat(getComputedStyle(el.parentNode).columnGap)||0))+'px');
  const w=el.clientWidth-pad();if(z0<=0)return n;
- n=Math.max(1,Math.min(8,Math.floor((w+3)/(z0*.9+3))));
+ n=Math.max(1,Math.floor((w+3)/(z0*.9+3)));
  const fill=Math.floor((w-3*(n-1))/n),z=fill<=z0*1.2?fill:z0;
  b.style.setProperty('--bx',z+'px');b.style.setProperty('--n',n);c.add('sized');return n}
 function lay(){const N=size();for(const el of document.querySelectorAll('.boxes')){const b=[...el.querySelectorAll(':scope>button:not(.out),:scope>i.peek')],rows=Math.ceil(b.length/N),fill=view.wr==='fill';let k=0;
