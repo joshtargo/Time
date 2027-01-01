@@ -314,11 +314,11 @@ body.planning #grid{display:none!important}body.planning main.wrap{padding-top:6
 #pgrid{display:grid;grid-template-columns:34px repeat(8,var(--pc,36px));grid-auto-rows:var(--pc,36px);gap:4px;justify-content:center}
 #pgrid small{align-self:center;white-space:nowrap;font-size:10px;color:var(--soft);font-variant-numeric:tabular-nums}
 #pgrid button{position:relative;min-height:0;padding:0;border-radius:var(--cr,15%)!important;background:var(--pan)}
-#pgrid .pl{background:#000;box-shadow:inset 0 0 0 2px var(--c);touch-action:none}#pgrid .solid{background:var(--c);cursor:default}
+#pgrid .pl{background:#000;box-shadow:inset 0 0 0 2px var(--c);touch-action:none}#pgrid .solid{background:var(--c);touch-action:none}#pgrid .solid.on{background:var(--c);box-shadow:0 0 0 2px #000,0 0 0 4px #fff;z-index:1}
 #pgrid .on{background:color-mix(in srgb,var(--c) 45%,#000);box-shadow:inset 0 0 0 2px var(--c),0 0 0 2px #fff;z-index:1}
 /* a planned square swells under the finger; a selected one carries the four-way arrow: it can be moved */
-#pgrid .pl:active{transform:scale(1.12);z-index:2}
-#pgrid .on::after{content:'';position:absolute;inset:16%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3'/%3E%3C/svg%3E") center/contain no-repeat;pointer-events:none}
+#pgrid :is(.pl,.solid):active{transform:scale(1.12);z-index:2}
+#pgrid .on::after{content:'';position:absolute;inset:16%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);pointer-events:none}
 #pbar #b-pstart{margin-right:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 12px;line-height:1.25;background:var(--pan);white-space:nowrap}#b-pstart small{color:var(--soft);font-size:12px;font-weight:400}#b-pstart span{font-size:16px;font-variant-numeric:tabular-nums}
 #pnow{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;pointer-events:none}
 #pctl{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}#pctl button{width:48px;height:44px;padding:0;display:grid;place-items:center}#pctl button[aria-pressed=true]{background:var(--ink);color:#19191b}#pctl i{width:10px}
@@ -477,7 +477,7 @@ const same=(t,b)=>live().every(i=>(t.n[i.id]||0)===(b[i.id]?.length||0));
 /* a row's name, with the total time of all its boxes under it when the T button is on its second step */
 const label=(t,n)=>view.names==='h'?'<em class="lt">'+t+'<small>'+hrs(n)+'</small></em>':t;
 function render(){if(drag||mv?.ghost)return;if(pd){pd.missed=true;return}if(window.holding){window.missed=true;return}const f=document.activeElement?.id,b=ok()?cur():{},L=tasks(),tot=used(b);note();
- const seg=(i,done)=>'<i'+(done?' class="done"':'')+' style="--c:'+i.color+'"></i>',bar=[],pinned=[],F=L,ck=i=>(b[i.id]||[]).filter(Boolean).length,out=i=>i.hide||(tlv().hidet&&(b[i.id]||[]).length>0&&ck(i)===b[i.id].length),add=i=>{(i.end?full.e:full.b).push(i.color);if(!out(i)&&!tlv().hideb)(i.end?pinned:bar).push(seg(i,1))};
+ const seg=(i,done)=>'<i'+(done?' class="done"':'')+' style="--c:'+i.color+'"></i>',bar=[],pinned=[],F=L,ck=i=>(b[i.id]||[]).filter(Boolean).length,out=i=>i.hide||(tlv().hidet&&(b[i.id]||[]).length>0&&ck(i)===b[i.id].length),add=i=>{(i.end?full.e:full.b).push(i.id);if(!out(i)&&!tlv().hideb)(i.end?pinned:bar).push(seg(i,1))};
  full={b:[],e:[]};
  tl={n:48-F.reduce((a,i)=>a+(out(i)?(b[i.id]||[]).length:tlv().hideb?ck(i):0),0),lead:F.reduce((a,i)=>a+(!i.end&&(out(i)||tlv().hideb)?ck(i):0),0)};
  if(main.tapOrder){const left={},seq=[];for(const i of F)left[i.id]=(b[i.id]||[]).filter(Boolean).length;
@@ -486,7 +486,12 @@ function render(){if(drag||mv?.ghost)return;if(pd){pd.missed=true;return}if(wind
   for(const i of F)for(let n=left[i.id];n>0;n--)add(i);
   for(const id of late)add(F.find(i=>i.id===id))}
  else for(const i of F)for(const v of b[i.id]||[])if(v)add(i);
- const pc=pcells();while(bar.length+pinned.length<tl.n){const q=pc[bar.length+tl.lead],i=q&&it(q);bar.push(i&&!i.hide?'<i style="--p:'+i.color+'"></i>':'<i></i>')}$('grid').innerHTML=bar.concat(pinned).join('')+'<b id="nowline" hidden></b>';tickNow();
+ const pc=pcells();
+ if(pdone().length){/* some checked blocks were moved by hand: every block sits at its own half hour */
+  const gone=c=>c?.d&&out(it(c.id)),V=pc.map((c,s)=>s).filter(s=>!gone(pc[s]));for(let k=V.length-1;V.length>tl.n&&k>=0;k--)if(!pc[V[k]]?.d)V.splice(k,1);
+  tl={n:V.length,get lead(){const n=(Date.now()-startMs())/HALF;return pc.filter((c,s)=>s<n&&gone(c)).length}};pinned.length=0;
+  bar.splice(0,1/0,...V.map(s=>{const c=pc[s],i=c&&it(c.id);return !c?'<i></i>':c.d?seg(i,1):i.hide?'<i></i>':'<i style="--p:'+i.color+'"></i>'}))}
+ while(bar.length+pinned.length<tl.n){const q=pc[bar.length+tl.lead],i=q&&it(q.id);bar.push(i&&!i.hide?'<i style="--p:'+i.color+'"></i>':'<i></i>')}$('grid').innerHTML=bar.concat(pinned).join('')+'<b id="nowline" hidden></b>';tickNow();
  const T=tpls(),sel=T.find(t=>t.id===days[now]?.tpl)||T.find(t=>same(t,b));
  const P=planOn&&ok()&&L.length>0;document.body.classList.toggle('planning',P);if(P)chosen.clear();
  $('view').innerHTML=P?planView(b,L):!ok()?(dead?'':'<p class="quiet" style="margin-top:16px">Loading</p>'):!L.length?'<div class="hd"><h2>Pick your activities</h2></div><div class="chips">'+START.map((n,i)=>'<button id="c-'+i+'" data-a="pick" data-v="'+i+'" aria-pressed="'+picks.has(i)+'">'+n+'</button>').join('')+'</div><div class="acts"><button class="go" id="b-start" data-a="start"'+(picks.size?'':' disabled')+'>Add these</button><button id="b-add" data-a="item" data-v="">Type my own</button></div>':
@@ -517,11 +522,11 @@ function sheet(){const g=$('dlg');if(!dl)return g.close();
 function toast(t,f){undoFn=f;$('toast').innerHTML='<span>'+esc(t)+'</span>'+(f?'<button data-a="undo">Undo</button>':'');$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,5000)}
 const counts=b=>Object.fromEntries(live().filter(i=>b[i.id]?.length).map(i=>[i.id,b[i.id].length]));
 const act={ plan:()=>{planOn=true;pwas=pt0=null;pmsg='';ses=null;rsel.clear();render();scrollTo(0,0)},psave:()=>{planOn=false;render();scrollTo(0,0)},
- pcancel:()=>{planOn=false;if(pday===now&&pt0){const d={...days[now]};delete d.t0;days[now]=pt0.v?{...d,t0:pt0.v}:d;put(cur())}if(pday===now&&pwas!==JSON.stringify(plans[now]?.at||[]))psaveAt(JSON.parse(pwas));render();scrollTo(0,0)},
+ pcancel:()=>{planOn=false;if(pday===now&&pt0){const d={...days[now]};delete d.t0;days[now]=pt0.v?{...d,t0:pt0.v}:d;put(cur())}if(pday===now&&pwas!==pstate())psaveAt(...JSON.parse(pwas));render();scrollTo(0,0)},
  pmode:v=>{view.pmode=v;keepView();if(ses)pselect(pon());render()},pmove:d=>{if(ses){ses.at+=+d;pcommit()}},
- pdrop:()=>{if(ses){pwrite(ses.base);ses=null;render()}},
+ pdrop:()=>{if(ses){pwrite(pout(ses),ses.rest);ses=null;render()}},
  phit:(v,t)=>{const k=v+':'+t.dataset.k;ses=null;rsel.has(k)?rsel.delete(k):rsel.add(k);render()},
- pcell:v=>{v=+v;const c=pcells();if(v<plo()||v>=phi())return;if(rsel.size){ses={...prows(v),drop:true};return pcommit()}const on=new Set(ses?.drop&&!pon().includes(v)?[]:pon());if(c[v])on.has(v)?on.delete(v):on.add(v);else on.clear();pselect([...on]);render()},
+ pcell:v=>{v=+v;const c=pcells();if(rsel.size){ses={...prows(v),drop:true};return pcommit()}const on=new Set(ses?.drop&&!pon().includes(v)?[]:pon());if(c[v])on.has(v)?on.delete(v):on.add(v);else on.clear();pselect([...on]);render()},
  clock:()=>{clockOpen=!clockOpen;render();$('b-clock').focus()}, 
  until:()=>{dl={k:'until',id:'',was:{view:{...view},box:!!main.boxRight}};sheet()},
  end_at:()=>{dl={k:'end',id:'',val:view.bed};sheet()},
@@ -544,7 +549,7 @@ const act={ plan:()=>{planOn=true;pwas=pt0=null;pmsg='';ses=null;rsel.clear();re
  bsize:d=>{const el=document.querySelector('.row:not(.none) .boxes');if(!el)return;const W=rowIn(el),n=(view.ac||size())-d,z=boxFor(W,n);if(n>=4&&(d>0?z<=100:z>=12))setView({ac:n});sheet();$('bs-'+(d>0?'more':'less')).focus()},
  esize:d=>{setView({es:Math.round(Math.min(2.5,Math.max(.9,view.es+d*.1))*10)/10});sheet();$('es-'+(d>0?'more':'less')).focus()},
  fsize:d=>{setView({fs:Math.round(Math.min(2.5,Math.max(.9,view.fs+d*.1))*10)/10});sheet();$('fs-'+(d>0?'more':'less')).focus()},
- newday:()=>{dl=null;sheet();const old=copy(days[now]||{date:now}),was=cur(),b=cur();for(const k in b)b[k]=zeros(b[k].length);const t=Date.now(),any=Object.values(was).some(a=>a.some(Boolean));days[now]={...(days[now]||{}),t0:t,ev:[...(days[now]?.ev||[]),{t,a:'new day'}],rounds:[...(days[now]?.rounds||[]),...(any?[{t,blocks:was}]:[])]};put(b);toast('New day started',()=>{const c=days[now];days[now]={...old,t0:old.t0||0,taps:old.taps||[],rounds:old.rounds||[],blocks:c.blocks,ev:[...(c.ev||[]),{t:Date.now(),a:'undo new day'}]};put(was,old.tpl||'')})},
+ newday:()=>{dl=null;sheet();const old=copy(days[now]||{date:now}),was=cur(),b=cur();for(const k in b)b[k]=zeros(b[k].length);const t=Date.now(),any=Object.values(was).some(a=>a.some(Boolean));days[now]={...(days[now]||{}),t0:t,ev:[...(days[now]?.ev||[]),{t,a:'new day'}],rounds:[...(days[now]?.rounds||[]),...(any?[{t,blocks:was}]:[])]};const pd0=pdone();if(pd0.length)psaveAt(plans[now].at||[],[]);put(b);toast('New day started',()=>{const c=days[now];days[now]={...old,t0:old.t0||0,taps:old.taps||[],rounds:old.rounds||[],blocks:c.blocks,ev:[...(c.ev||[]),{t:Date.now(),a:'undo new day'}]};if(pd0.length)psaveAt(plans[now].at||[],pd0);put(was,old.tpl||'')})},
  look:()=>{main={...main,drain:!main.drain};save('settings/main',main);render()},
  clear:()=>{chosen.clear();render()},
  hit:(v,t)=>{if(!chosen.size&&v==='free')return;if(ro||chosen.size){const key=v+':'+t.dataset.k;chosen.has(key)?chosen.delete(key):chosen.add(key);return render()}const b=cur(),a=b[v],k=+t.dataset.k,on=!!a[k];a[k]=on?0:1;days[now]={...(days[now]||{}),taps:[...(days[now]?.taps||[]),{t:Date.now(),id:v,v:on?0:1,n:a.length,d:a.filter(Boolean).length}]};put(b,undefined,v)},
@@ -638,31 +643,41 @@ document.addEventListener('pointermove',e=>{if(!mv||e.pointerId!==mv.p)return;mv
 function aim(e){const r=under(e)||null;if(mv.over!==r){unpeek();mv.over=r}peek(r,e)}
 document.addEventListener('pointerup',e=>{if(!mv||e.pointerId!==mv.p)return;const dragged=!!mv.ghost,r=dragged&&under(e);if(r)aim(e);const at=r?spotIn(r):0;endMove(r);if(!dragged)return;skip=true;r?moveSel(r.dataset.id,at):render()});
 document.addEventListener('pointercancel',e=>{if(mv&&e.pointerId===mv.p){endMove();render()}});
-/* plan mode. A day's plan is its own document, settings/plan-DATE: {date, at:[{t: start in ms, id: activity}]}, so nothing that
-   saves a day, an activity or the settings (a page that is still on an older version included) ever writes over it.
-   Plans keep their clock time: each shows in the half hour nearest to it, counted from Day start. Checked blocks still fill from
-   Day start in order, and only cover the plans they reach; nothing is removed, so unchecking brings a plan back */
-const HALF=18e5,plo=()=>full.b.length,phi=()=>Math.max(plo(),48-full.e.length),pslot=p=>Math.round((p.t-startMs())/HALF);
-const popen=p=>{const s=pslot(p);return s>=plo()&&s<phi()&&!!items[p.id]&&!items[p.id].gone};
-function pcells(){const c=Array(48).fill(null);for(const p of plans[now]?.at||[])if(popen(p))c[pslot(p)]??=p.id;return c}
-function psaveAt(at){plans[now]={...(plans[now]||{}),date:now,at};save('settings/plan-'+now,plans[now])}
-/* plans that are out of sight (covered, outside the 24 hours, or of a deleted activity) stay as they are */
-function pwrite(c){const t0=startMs();psaveAt([...c.flatMap((id,s)=>id?[{t:t0+s*HALF,id}]:[]),...(plans[now]?.at||[]).filter(p=>!popen(p))])}
+/* plan mode. A day's plan is its own document, settings/plan-DATE: {date, at:[{t: start in ms, id: activity}], done:[the same]}, so
+   nothing that saves a day, an activity or the settings (a page still on an older version included) ever writes over it.
+   at: planned blocks. done: where checked blocks sit, kept only once one has been moved by hand; whether a block is checked is still
+   decided by the day alone. Both keep their clock time: each shows in the half hour nearest to it, counted from Day start.
+   Checked blocks without a place of their own fill the first half hours that hold no checked block, and only cover the plans there */
+const HALF=18e5,pslot=p=>Math.round((p.t-startMs())/HALF),pdone=()=>plans[now]?.done||[],pstate=()=>JSON.stringify([plans[now]?.at||[],pdone()]);
+function psolid(){const c=Array(48).fill(null),n={};for(const id of[...full.b,...full.e])n[id]=(n[id]||0)+1;
+ for(const p of[...pdone()].sort((a,b)=>a.t-b.t)){const s=pslot(p);if(s>=0&&s<48&&!c[s]&&n[p.id]>0){c[s]={id:p.id,d:1};n[p.id]--}}
+ const rest=a=>a.reduceRight((o,id)=>n[id]>0?(n[id]--,[id,...o]):o,[]),b=rest(full.b),e=rest(full.e);
+ for(const id of b){const s=c.indexOf(null);if(s>=0)c[s]={id,d:1}}for(const id of e.reverse()){const s=c.lastIndexOf(null);if(s>=0)c[s]={id,d:1}}return c}
+/* the whole grid: {id, d:1} checked, {id} planned, null free. rest gets the plans that are out of sight (covered, outside the 24 hours,
+   or of a deleted activity); they are left as they are */
+function pcells(rest=[]){const c=psolid();for(const p of plans[now]?.at||[]){const s=pslot(p),x=c[s];if(s>=0&&s<48&&!x&&items[p.id]&&!items[p.id].gone)c[s]={id:p.id};else if(!x||x.d)rest.push(p)}return c}
+function psaveAt(at,done){plans[now]={...(plans[now]||{}),date:now,at,done};save('settings/plan-'+now,plans[now])}
+function pwrite(c,rest){const t0=startMs(),list=f=>c.flatMap((x,s)=>x&&f(x)?[{t:t0+s*HALF,id:x.id}]:[]),ids=a=>a.map(x=>x?.d?x.id:0).join(),
+  moved=pdone().length||ids(c)!==ids(psolid());psaveAt([...list(x=>!x.d),...rest.filter(p=>{const x=c[pslot(p)];return !x||x.d})],moved?list(x=>x.d):[])}
 /* a selection is the blocks being placed (g, each with its distance from the first), where the first one goes (at), and the grid
    without them (base). Every move starts again from base, so blocks only passed over on the way stay untouched */
-const pon=()=>ses?ses.g.map(x=>ses.at+x.off):[],psig=()=>JSON.stringify([now,startMs(),plo(),phi(),pcells()]);
-function pselect(on){const c=pcells();on.sort((a,b)=>a-b);if(!on.length){ses=null;return}ses={base:c.map((id,s)=>on.includes(s)?null:id),at:on[0],g:on.map(s=>({id:c[s],off:s-on[0]}))};ses.sig=psig()}
-function prows(at){const g=tasks().flatMap(i=>[...rsel].filter(k=>k.slice(0,k.lastIndexOf(':'))===i.id).map(()=>i.id)).map((id,off)=>({id,off}));return{base:pcells(),g,at}}
-function papply(s){const c=[...s.base],lo=plo(),hi=phi(),g=s.g.filter(x=>x.off<hi-lo);if(!g.length)return{c,g,at:lo};
- const at=Math.max(lo,Math.min(hi-1-g[g.length-1].off,s.at)),to=new Map(g.map(x=>[at+x.off,x.id]));
- if(view.pmode!=='insert')to.forEach((id,k)=>c[k]=id);
- /* insert: whatever is in the way moves later, in order, until free half hours take it up; past the end it goes back to its row */
- else{const wait=[];for(let k=lo;k<hi;k++){if(s.base[k]&&(to.has(k)||wait.length))wait.push(s.base[k]);c[k]=to.get(k)||(wait.length?wait.shift():s.base[k])}}
+const pon=()=>ses?ses.g.map(x=>ses.at+x.off):[],psig=()=>JSON.stringify([now,startMs(),pcells()]);
+function pselect(on){const rest=[],c=pcells(rest);on.sort((a,b)=>a-b);if(!on.length){ses=null;return}ses={rest,base:c.map((x,s)=>on.includes(s)?null:x),at:on[0],g:on.map(s=>({...c[s],off:s-on[0]}))};ses.sig=psig()}
+function prows(at){const rest=[],g=tasks().flatMap(i=>[...rsel].filter(k=>k.slice(0,k.lastIndexOf(':'))===i.id).map(()=>i.id)).map((id,off)=>({id,off}));return{base:pcells(rest),rest,g,at}}
+function papply(s){let c=[...s.base];const g=s.g.filter(x=>x.off<48);if(!g.length)return{c,g,at:0};
+ const at=Math.max(-g[0].off,Math.min(47-g[g.length-1].off,s.at)),to=new Map(g.map(x=>[at+x.off,x.d?{id:x.id,d:1}:{id:x.id}])),off=[];
+ if(view.pmode!=='insert')to.forEach((x,k)=>{if(c[k])off.push(c[k]);c[k]=x});
+ /* insert: whatever is in the way moves later, in order, until free half hours take it up */
+ else{for(let k=0;k<48;k++){const b=s.base[k];if(b&&(to.has(k)||off.length))off.push(b);c[k]=to.get(k)||(off.length?off.shift():b)}}
+ /* a planned block that lost its place goes back to its row; a checked one is never lost, it takes the first free half hour */
+ for(const x of off)if(x.d){let k=c.indexOf(null);if(k<0)k=c.findIndex((y,j)=>!y.d&&!to.has(j));if(k<0)k=c.findIndex(y=>!y.d);if(k>=0)c[k]=x}
  return{c,g,at}}
-function pcommit(){const r=papply(ses);ses.g=r.g;ses.at=r.at;rsel.clear();pwrite(r.c);if(!r.g.length)ses=null;else ses.sig=psig();render()}
-const pleft=(i,b,c)=>Math.max(0,(b[i.id]||[]).filter(x=>!x).length-c.filter(id=>id===i.id).length);
+/* taking a selection out: planned blocks go back to their rows, checked ones stay */
+const pout=s=>papply({...s,g:s.g.filter(x=>x.d)}).c;
+function pcommit(){const r=papply(ses);ses.g=r.g;ses.at=r.at;rsel.clear();pwrite(r.c,ses.rest);if(!r.g.length)ses=null;else ses.sig=psig();render()}
+const pleft=(i,b,c)=>Math.max(0,(b[i.id]||[]).filter(x=>!x).length-c.filter(x=>x&&!x.d&&x.id===i.id).length);
 const ptime=s=>{const d=new Date(startMs()+s*HALF),h=d.getHours(),m=d.getMinutes();return(h%12||12)+(m?':'+pad(m):'')+(h<12?'a':'p')};
-function planView(b,L){if(pday!==now||pwas===null){pday=now;pwas=JSON.stringify(plans[now]?.at||[]);pt0=null;ses=null;rsel.clear()}if(ses&&ses.sig!==psig())ses=null;const c=pcells(),ic=d=>'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>',
+function planView(b,L){if(pday!==now||pwas===null){pday=now;pwas=pstate();pt0=null;ses=null;rsel.clear()}if(ses&&ses.sig!==psig())ses=null;const c=pcells(),ic=d=>'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>',
   btn=(id,a,v,t,d,x='')=>'<button type="button" id="'+id+'" data-a="'+a+'" data-v="'+v+'" aria-label="'+t+'"'+x+'>'+ic(d)+'</button>',mode=(v,t,d)=>btn('pm-'+v,'pmode',v,t,d,' aria-pressed="'+((view.pmode==='insert')===(v==='insert'))+'"');
  for(const k of rsel){const q=k.lastIndexOf(':'),i=items[k.slice(0,q)];if(!i||+k.slice(q+1)>=pleft(i,b,c))rsel.delete(k)}
  return '<div id="plan"><div id="pread" role="status"></div><div id="pgrid" role="group" aria-label="Plan, half hours from day start">'+c.map((_,s)=>(s%8?'':'<small>'+ptime(s)+'</small>')+'<button type="button" id="pc-'+s+'" data-a="pcell" data-v="'+s+'"></button>').join('')+'</div><div id="pctl">'+
@@ -673,17 +688,17 @@ function planView(b,L){if(pday!==now||pwas===null){pday=now;pwas=JSON.stringify(
 function psize(){const g=$('pgrid');if(g)g.style.setProperty('--pc',Math.max(24,Math.min(46,Math.floor((g.clientWidth-66)/8),Math.floor((innerHeight*.45-20)/6)))+'px')}
 addEventListener('resize',psize);
 /* paints the squares in place, so a finger holding one never loses it. s: the blocks on the move, or null for none */
-function pdraw(s=ses,away=''){if(!$('pgrid'))return;const r=s?papply(s):{c:pcells(),g:[],at:0},on=r.g.map(x=>r.at+x.off),lo=plo(),hi=phi(),t0=startMs();
- for(let k=0;k<48;k++){const e=$('pc-'+k),solid=k<lo?full.b[k]:k>=hi?full.e[k-hi]:'',id=r.c[k];e.className=solid?'solid':id?'pl'+(on.includes(k)?' on':''):'';e.style.setProperty('--c',solid||(id?it(id).color:''));
-  e.setAttribute('aria-pressed',on.includes(k));e.setAttribute('aria-label',hm(t0+k*HALF)+', '+(solid?'done':id?it(id).name:'free'))}
+function pdraw(s=ses,away=''){if(!$('pgrid'))return;const r=s?papply(s):{c:pcells(),g:[],at:0},on=r.g.map(x=>r.at+x.off),t0=startMs();
+ for(let k=0;k<48;k++){const e=$('pc-'+k),x=r.c[k];e.className=x?(x.d?'solid':'pl')+(on.includes(k)?' on':''):'';e.style.setProperty('--c',x?it(x.id).color:'');
+  e.setAttribute('aria-pressed',on.includes(k));e.setAttribute('aria-label',hm(t0+k*HALF)+', '+(x?it(x.id).name+(x.d?', checked':', planned'):'free'))}
  const ids=[...new Set(r.g.map(x=>x.id))];
- $('pread').innerHTML=away||!on.length?'<span>'+(away||pmsg||(r.c.some(Boolean)?'Slide a planned square to move it':'Drag blocks onto the grid'))+'</span>':(ids.length===1?'<span>'+esc(it(ids[0]).name)+'</span>':'')+'<b>'+hm(t0+on[0]*HALF)+' – '+hm(t0+(on[on.length-1]+1)*HALF)+'</b>';
- for(const k of['p-drop','p-left','p-right'])$(k).disabled=!ses;pnow()}
+ $('pread').innerHTML=away||!on.length?'<span>'+(away||pmsg||(r.c.some(Boolean)?'Slide any square to move it':'Drag blocks onto the grid'))+'</span>':(ids.length===1?'<span>'+esc(it(ids[0]).name)+'</span>':'')+'<b>'+hm(t0+on[0]*HALF)+' – '+hm(t0+(on[on.length-1]+1)*HALF)+'</b>';
+ for(const k of['p-drop','p-left','p-right'])$(k).disabled=!ses||k==='p-drop'&&ses.g.every(x=>x.d);pnow()}
 function pnow(){if(!$('pgrid'))return;const n=(Date.now()-startMs())/HALF,e=$('pnow')||Object.assign(document.createElement('b'),{id:'pnow'});if(n<0||n>=48)return e.remove();e.style.left=n%1*100+'%';$('pc-'+Math.floor(n)).append(e)}
 /* same gestures as the rows outside plan mode: slide takes one block (or all the selected ones), long press selects, then drags */
 const pat=e=>{const a=$('pc-0').getBoundingClientRect(),z=$('pc-47').getBoundingClientRect(),n=(v,lo,hi,k)=>Math.max(0,Math.min(k-1,Math.floor((v-lo+2)/(hi-lo+4)*k)));return e.clientY>z.bottom+24?null:n(e.clientY,a.top,z.bottom,6)*8+n(e.clientX,a.left,z.right,8)};
-document.addEventListener('pointerdown',e=>{if(!planOn||pd||$('dlg').open)return;if(e.target.closest('#pgrid .solid'))pdraw(ses,'Already checked, so it stays put');else if(pmsg){pmsg='';pdraw()}});
-document.addEventListener('pointerdown',e=>{const t=e.target.closest('#pgrid .pl,.boxes button[data-a=phit]');if(!t||pd||e.button||!ok())return;const row=t.dataset.a==='phit',key=row?t.dataset.v+':'+t.dataset.k:+t.dataset.v;
+document.addEventListener('pointerdown',e=>{if(!planOn||pd||$('dlg').open)return;if(pmsg){pmsg='';pdraw()}});
+document.addEventListener('pointerdown',e=>{const t=e.target.closest('#pgrid .pl,#pgrid .solid,.boxes button[data-a=phit]');if(!t||pd||e.button||!ok())return;const row=t.dataset.a==='phit',key=row?t.dataset.v+':'+t.dataset.k:+t.dataset.v;
  pd={p:e.pointerId,x:e.clientX,y:e.clientY,row,key,t:setTimeout(()=>{pd.held=true;navigator.vibrate?.(20);if(row){ses=null;rsel.add(key);t.classList.add('psel');pdraw()}else{rsel.clear();pselect([...new Set([...(ses?.drop&&!pon().includes(key)?[]:pon()),key])]);pdraw()}},450)}});
 document.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.p)return;
  if(!pd.go){if(Math.hypot(e.clientX-pd.x,e.clientY-pd.y)<(pd.held?8:10))return;clearTimeout(pd.t);
@@ -691,11 +706,11 @@ document.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.p)return;
   else{rsel.clear();document.querySelectorAll('.psel').forEach(x=>x.classList.remove('psel'));if(!pon().includes(pd.key))pselect([pd.key]);pd.go={...ses};pd.grab=pd.key-ses.at}
   pd.ghost=document.body.appendChild(Object.assign(document.createElement('div'),{id:'ghost',textContent:hrs(pd.go.g.length)}))}
  const at=pat(e);pd.at=at;pd.ghost.hidden=at!==null;pd.ghost.style.left=e.clientX+'px';pd.ghost.style.top=e.clientY+'px';
- at===null?pdraw({...pd.go,g:[]},pd.row?'Drag blocks onto the grid':'Let go to take out of the plan'):pdraw({...pd.go,at:at-pd.grab})});
+ at===null?pdraw({...pd.go,base:pout(pd.go),g:[]},pd.row?'Drag blocks onto the grid':pd.go.g.every(x=>x.d)?'Checked blocks stay in the grid':'Let go to take out of the plan'):pdraw({...pd.go,at:at-pd.grab})});
 function pfinish(e,cancel){if(!pd||e.pointerId!==pd.p)return;const d=pd;clearTimeout(d.t);d.ghost?.remove();pd=null;
  if(!d.go){if(d.held){skip=true;render()}else if(d.missed)setTimeout(render,80);return}
  skip=true;if(cancel){if(d.row)rsel.clear();return render()}
- if(d.at===null){if(d.row)rsel.clear();else{pwrite(d.go.base);ses=null}return render()}
+ if(d.at===null){if(d.row)rsel.clear();else{pwrite(pout(d.go),d.go.rest);ses=null}return render()}
  ses={...d.go,at:d.at-d.grab,drop:true};/* a dropped block stays selected for the arrows; the next tap starts over */pcommit()}
 document.addEventListener('pointerup',e=>pfinish(e));document.addEventListener('pointercancel',e=>pfinish(e,true));
 document.addEventListener('contextmenu',e=>{if(e.target.closest('#pgrid'))e.preventDefault()});
@@ -801,8 +816,8 @@ async function boot(d){h=self.claude?.hot;applyView();render();setInterval(tick,
  const list=(q,name,o,f)=>{const seen={};for(const s of q.docs){seen[s.id]=1;if(!lock(name+'/'+s.id))o[s.id]=f(s)}if(!q.metadata.fromCache){for(const k in o)if(!seen[k]&&!lock(name+'/'+k))delete o[k];ready[name]=1}got()};
  db.collection('items').onSnapshot(q=>list(q,'items',items,s=>({...s.data(),id:s.id})),die);
  db.collection('days').where('date','>=','0000').onSnapshot(q=>list(q,'days',days,s=>copy(s.data())),die);
- db.collection('settings').onSnapshot(q=>{const old=JSON.stringify(plans[now]?.at||[]),seen={};for(const s of q.docs)if(s.id.startsWith('plan-')){const k=s.id.slice(5);seen[k]=1;if(!lock('settings/'+s.id))plans[k]=copy(s.data())}
-  if(!q.metadata.fromCache)for(const k in plans)if(!seen[k]&&!lock('settings/plan-'+k))delete plans[k];if(old!==JSON.stringify(plans[now]?.at||[]))render()},()=>{});
+ db.collection('settings').onSnapshot(q=>{const old=pstate(),seen={};for(const s of q.docs)if(s.id.startsWith('plan-')){const k=s.id.slice(5);seen[k]=1;if(!lock('settings/'+s.id))plans[k]=copy(s.data())}
+  if(!q.metadata.fromCache)for(const k in plans)if(!seen[k]&&!lock('settings/plan-'+k))delete plans[k];if(old!==pstate())render()},()=>{});
  db.doc('settings/main').onSnapshot(s=>{if(!lock('settings/main')&&s.exists)main=copy(s.data());if(!s.metadata.fromCache)ready.main=1;got()},die)}
 if(self.claude?.hot?.ready)claude.hot.ready(boot);else boot(self.claude?.hot?.data??{});
 }
