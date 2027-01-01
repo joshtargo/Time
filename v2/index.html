@@ -301,8 +301,8 @@ body.timetop .foot.clock{margin:0 0 8px}
 #b-names u{text-decoration:none;border-bottom:3px solid;padding:0 2px 3px}.lt{display:block;font-style:normal}.lt small{display:block;font-size:inherit;font-weight:400}
 /* names hidden: only the blocks, across the whole row; a row with no blocks keeps its name */
 body.nonames:not(.topnames) .row .boxes,body.nonames:not(.topnames) .free .boxes{padding-left:4px;min-height:32px}
-body.sized.nonames .row .boxes.boxes,body.sized.nonames .free .boxes.boxes,body.sized.topnames .row .boxes.boxes,body.sized.topnames .free .boxes.boxes{padding-inline:var(--pl,4px) 0}
-body.sized.boxr:is(.nonames,.topnames) .boxes.boxes.boxes{padding-inline:0 calc(var(--pl,4px) - 4px)}
+/* every layout uses the same columns; --pl is where the first usable one starts */
+body.sized #list .boxes.boxes{justify-content:start;padding-inline:var(--pl,4px) 0}
 body.nonames .row:has(.boxes>*) .lab,body.nonames .free:has(.boxes>*) span{display:none}
 /* elapsed time in the center of the top row; the arrow hangs off the left so the time itself stays centered */
 .foot.clock{position:relative}.foot.clock>#b-el#b-el{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);flex:none;display:grid;place-items:center;min-width:88px;height:44px;min-height:44px;padding:0 8px;border:0;background:none}.foot.clock #b-el>span{position:relative;font-size:calc(12.5px*var(--es,1));font-weight:400;line-height:1;color:var(--soft)}#dlg .vrow>div b.eprev{font-size:min(21px,calc(12.5px*var(--es,1)));font-weight:400;color:var(--soft)}#b-el b{font-weight:400}#b-el svg{position:absolute;right:100%;top:50%;width:.6em;height:.7em;margin:-.33em .4em 0 0;color:#fff;animation:elout 4s both}@keyframes elout{0%,80%{opacity:1}100%{opacity:0}}
@@ -623,19 +623,20 @@ function slot(el,dy){let d=$('slot');if(!d){d=document.createElement('div');d.id
  d.style.cssText='left:'+(r.left+scrollX)+'px;top:'+(r.top-dy+scrollY)+'px;width:'+r.width+'px;height:'+r.height+'px';d.style.borderRadius=getComputedStyle(el).borderRadius}
 function seed(){const b={};[['Eat',4,'#ff8a3d'],['Work',16,'#5b8cff'],['Drive',2,'#ffdc1f'],['Chores',4,'#3ddc84'],['Free time',4,'#f45ee0'],['Gym',2,'#ff5252'],['Sleep',16,'#85868c']].forEach(([name,n,color],k)=>{const id=name==='Sleep'?'sleep':uid();saveItem({id,name,color,order:k+1});b[id]=zeros(n)});put(b)}
 /* block size is the number of boxes across the whole row (view.ac): whole pixels, and that number exactly fills the row with names hidden.
-   Names showing keeps the same box and fits as many as there is room for. Longer tasks wrap, or split evenly with any extra on the upper lines */
+   Names showing keeps the same box and the same columns, minus the ones the names cover, so lines still end at the row's edge and
+   the spare space sits between the names and the boxes. Longer tasks wrap, or split evenly with any extra on the upper lines */
 const GAP=3,EDGE=4,rowIn=el=>Math.floor(el.parentNode.getBoundingClientRect().width)-2*EDGE,boxFor=(W,n)=>Math.floor((W+GAP)/n)-GAP;
-function size(){const b=document.body,c=b.classList,el=document.querySelector('.row:not(.none) .boxes');if(!el){c.toggle('nonames',!view.names);return 8}
+function size(){const b=document.body,c=b.classList,el=document.querySelector('.row:not(.none) .boxes');c.remove('sized');if(!el){c.toggle('nonames',!view.names);return 8}
  const W=rowIn(el);let N=view.ac;
  if(!N){N=Math.max(1,Math.round((W+GAP)/(oldBox(el)+GAP)));if(ok()&&document.fonts?.status==='loaded'){view.ac=N;keepView()}}
- const z=Math.max(8,boxFor(W,N)),top=view.va!=='m';let n=N,l=EDGE;
+ const z=Math.max(8,boxFor(W,N)),top=view.va!=='m',l=EDGE+Math.max(0,Math.floor((W+GAP-N*(z+GAP))/2));/* the few pixels left over are shared by both ends */let n=N,pl=l;
  c.toggle('nonames',!view.names);
  if(view.names&&!top){b.style.setProperty('--lw','max-content');
   /* names beside: the name column is the longest name plus 0.4 of a square */
   const text=nameW();b.style.setProperty('--lw',Math.max(text,text+Math.round(z*.4)-(parseFloat(getComputedStyle(el.parentNode).columnGap)||0))+'px');
-  n=Math.max(1,Math.floor((el.clientWidth-parseFloat(getComputedStyle(el).paddingLeft)+GAP)/(z+GAP)))}
- else l+=Math.max(0,Math.floor((W+GAP-N*(z+GAP))/2)); /* the few pixels left over are shared by both ends */
- b.style.setProperty('--pl',l+'px');b.style.setProperty('--bx',z+'px');b.style.setProperty('--n',n);c.add('sized');return n}
+  const R=el.parentNode.getBoundingClientRect(),q=el.getBoundingClientRect(),room=view.lr?q.right-R.left-l:R.left+l+N*(z+GAP)-GAP-q.left;
+  n=Math.min(N,Math.max(1,Math.floor((room+GAP)/(z+GAP))));if(!view.lr)pl=Math.max(0,Math.round(R.left+l+(N-n)*(z+GAP)-q.left))}
+ b.style.setProperty('--pl',pl+'px');b.style.setProperty('--bx',z+'px');b.style.setProperty('--n',n);c.add('sized');return n}
 const nameW=()=>Math.ceil(Math.max(0,...[...document.querySelectorAll('.row:not(.none) .lab,.free:not(.none) span')].map(x=>x.getBoundingClientRect().width)));
 /* the box an older size setting (view.bs) gave, used once to carry it over */
 function oldBox(el){const b=document.body;b.classList.remove('sized','nonames');const w=()=>el.clientWidth-parseFloat(getComputedStyle(el).paddingLeft);
