@@ -316,7 +316,7 @@ body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main.
 #ver{flex:1 0 40px;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;color:#77777d;pointer-events:none}
 /* messages such as Undo stay clear of the build number, see placeToast; taps and drops pass through them, except on Undo */
 #toast{z-index:7;min-height:44px;padding:0 4px 0 16px;box-sizing:border-box;pointer-events:none}#toast button{pointer-events:auto;min-height:44px}
-/* a cloud with a check, at the left end of the button row: everything is backed up. Comes and goes, not a button */
+/* a cloud with a check, just left of the menu button: everything is backed up. Comes and goes, not a button */
 #sync{position:fixed;z-index:1;width:24px;height:24px;color:#8e8e96;pointer-events:none;opacity:0;transition:opacity .6s}#sync.on{opacity:1}#sync svg{display:block;width:100%;height:100%}
 /* the grid button: the same day as 48 squares instead of thin bars, across the whole width */
 body.gridview #grid{display:none!important}
@@ -328,13 +328,15 @@ body.gridview #grid{display:none!important}
 #dlg #stowl .sh.gone>.nm{text-decoration:line-through;color:#777}#dlg #stowl .sh.gone>i,#dlg #stowl .sh.gone>em,#dlg #stowl .sh.gone>.eyeb:not([data-a=bin]){opacity:.25}#dlg #stowl .sh.gone>.eyeb:not([data-a=bin]){pointer-events:none}
 #dlg #stowl .sh>.eyeb[data-a=bin]{opacity:1;color:var(--soft)}#dlg #stowl .sh.gone>.eyeb[data-a=bin]{color:#ff5252}
 #dlg .acts #s-plus{flex:none;width:44px;height:44px;min-height:44px;padding:0;margin-right:auto;display:grid;place-items:center}
-/* seven buttons: a little smaller on narrow phones, which leaves room for the cloud */
+/* as tall as the screen allows; scrolls by touch or wheel with no bar drawn over the trash cans */
+#dlg #stowl{max-height:calc(88dvh - 152px);scrollbar-width:none}#dlg #stowl::-webkit-scrollbar{display:none}
+/* seven buttons: a little smaller on narrow phones, so they all fit */
 @media (max-width:400px){#dlg:has(#stowl){padding-inline:14px}#dlg #stowl{grid-template-columns:20px minmax(0,1fr) 30px 24px 0 36px 36px 32px;column-gap:4px}#dlg #stowl .sh>.hdl{width:20px}#dlg #stowl .sh>i{width:30px;height:30px}#dlg #stowl .sh>em{margin-left:2px}#dlg #stowl .sh>.eyeb{width:36px}#dlg #stowl .sh>.eyeb[data-a=bin]{width:32px}}
 @media (max-width:400px){#tools{gap:4px}#tools>button{width:40px;height:40px;min-height:40px}}
 </style>
 <div id="view"></div></main>
 <!-- BUILD NUMBER: raise by 1 with every push -->
-<div id="ver">build 194</div>
+<div id="ver">build 195</div>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="sync" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5a4.8 4.8 0 0 1-.5 9.5z"/><path d="M9 13.6l2.2 2.2 4-4.2"/></svg></div>
@@ -540,7 +542,7 @@ function toast(t,f){undoFn=f;$('toast').innerHTML='<span>'+esc(t)+'</span>'+(f?'
 function placeToast(){const t=$('toast'),b=$('tools')?.getBoundingClientRect(),v=$('ver').getBoundingClientRect();if(t.hidden)return;t.style.top=t.style.bottom='';if(!b?.height||!v.height)return;
  const h=t.offsetHeight,n=(v.top+v.bottom)/2-9;if(n>=innerHeight)return;
  t.style.top=Math.round(n-b.bottom>=h+8?(b.bottom+n-h)/2:b.top-h-6)+'px';t.style.bottom='auto'}
-function placeSync(){const s=$('sync'),b=$('tools')?.getBoundingClientRect();s.hidden=!b?.height;if(b){s.style.left=document.querySelector('main').getBoundingClientRect().left+14+'px';s.style.top=Math.round((b.top+b.bottom)/2-12)+'px'}}
+function placeSync(){const s=$('sync'),b=$('b-set')?.getBoundingClientRect();s.hidden=!b?.height;if(b){s.style.left=b.left-32+'px';s.style.top=Math.round((b.top+b.bottom)/2-12)+'px'}}
 let syncT;function showSync(){placeSync();$('sync').classList.add('on');clearTimeout(syncT);syncT=setTimeout(()=>$('sync').classList.remove('on'),2500)}
 const place=()=>{placeToast();placeSync()};addEventListener('scroll',place,{passive:true});addEventListener('resize',place);new ResizeObserver(place).observe(document.querySelector('main'));
 const counts=b=>Object.fromEntries(live().filter(i=>b[i.id]?.length).map(i=>[i.id,b[i.id].length]));
