@@ -90,7 +90,7 @@ label{display:block;margin:12px 0;font-weight:500}label input{display:block;widt
 .cols button{min-height:38px;padding:0;border-radius:6px;background:var(--c)}
 .cols button[aria-pressed=true]{box-shadow:0 0 0 2px var(--pan),0 0 0 5px #fff;position:relative}
 .logh{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;margin-top:7px;min-height:40px;padding:0 12px;background:var(--pan);font-size:15px}#since{font-variant-numeric:tabular-nums}#logl{list-style:none;margin:4px 0 0;padding:0;font-size:14px}#logl li{display:flex;align-items:center;gap:8px;padding:5px 12px;border-bottom:1px solid var(--pan)}#logl time{width:68px;flex:none;color:var(--soft)}#logl i{flex:none;width:12px;height:12px;border-radius:3px;background:var(--c)}#logl span{flex:1}#logl em{font-style:normal;color:var(--soft)}
-#toast{position:fixed;inset:auto 16px 20px;margin:auto;max-width:420px;background:var(--ink);color:#19191b;border-radius:12px;padding:6px 8px 6px 16px;display:flex;align-items:center;justify-content:space-between;min-height:56px}#toast[hidden]{display:none}#toast button{background:none}
+
 .row .lab,.free span{font-size:calc(12.5px*var(--fs,1));overflow-wrap:anywhere}.row .lab,.free span{width:calc(86px*min(var(--fs,1),1.25))}
 .foot.clock{flex-wrap:wrap;justify-content:flex-end}.foot.clock>button:not(#b-set),.foot.clock>div{flex:1 0 auto}.foot.clock small{font-size:12px}.foot.clock span{font-size:16px}
 #dlg button,#dlg input,#dlg .vrow,#dlg li,#dlg label,#dlg a{font-size:15px}
@@ -314,10 +314,8 @@ body.nonames .row:has(.boxes>*) .lab,body.nonames .free:has(.boxes>*) span{displ
 /* build number: fills the space under the buttons and sits in the middle of it */
 body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main.wrap{width:100%;box-sizing:border-box;flex:none}body main.wrap{padding-bottom:0}
 #ver{flex:1 0 40px;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;color:#77777d;pointer-events:none}
-/* messages such as Undo stay clear of the build number, see placeToast; taps and drops pass through them, except on Undo */
-#toast{z-index:7;min-height:44px;padding:0 4px 0 16px;box-sizing:border-box;pointer-events:none}#toast button{pointer-events:auto;min-height:44px}
 /* a cloud with a check, just left of the menu button: everything is backed up. Comes and goes, not a button */
-#sync{position:fixed;z-index:1;width:24px;height:24px;color:#8e8e96;pointer-events:none;opacity:0;transition:opacity .6s}#sync.on{opacity:1}#sync svg{display:block;width:100%;height:100%}
+#sync{position:fixed;z-index:1;width:24px;height:24px;color:#8e8e96;pointer-events:none;opacity:0;transition:opacity .6s}#sync.on{opacity:1}#sync.bad{opacity:1;color:#ff5252}#sync:not(.bad) .x,#sync.bad .v{display:none}#b-undo.no svg{animation:undono .9s}@keyframes undono{0%,60%{color:#ff5252}}#sync svg{display:block;width:100%;height:100%}
 /* the grid button: the same day as 48 squares instead of thin bars, across the whole width */
 body.gridview #grid{display:none!important}
 #mgrid{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0 6px}@media (max-height:520px){#mgrid{position:static}}
@@ -337,10 +335,9 @@ body.gridview #grid{display:none!important}
 </style>
 <div id="view"></div></main>
 <!-- BUILD NUMBER: raise by 1 with every push -->
-<div id="ver">build 196</div>
+<div id="ver">build 197</div>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
-<div id="toast" role="status" hidden></div>
-<div id="sync" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5a4.8 4.8 0 0 1-.5 9.5z"/><path d="M9 13.6l2.2 2.2 4-4.2"/></svg></div>
+<div id="sync" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5a4.8 4.8 0 0 1-.5 9.5z"/><path class="v" d="M9 13.6l2.2 2.2 4-4.2"/><path class="x" d="M12 10.2v3.6M12 16.4v.1"/></svg></div>
 <script>
 {
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -354,7 +351,7 @@ const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth
 const today=(back=0)=>{const d=new Date();if(d.getHours()<4)d.setDate(d.getDate()-1);d.setDate(d.getDate()-back);return iso(d)};
 const hrs=n=>n/2+'h',uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6),copy=o=>JSON.parse(JSON.stringify(o));
 const zeros=n=>Array(Math.max(0,n)).fill(0);
-let now=today(),db=null,items={},days={},main={},ready={},dead='',slow=0,picks=new Set(),dl=null,undoFn=null,toastT,h,ro=false,drag=null,temp='';
+let now=today(),db=null,items={},days={},main={},ready={},dead='',slow=0,picks=new Set(),dl=null,h,ro=false,drag=null,temp='';
 /* saving: one write at a time per document */
 const pend={},busy={},failed={},timers={},lock=p=>p in pend||busy[p]||p in failed;
 function save(p,d){record(p,p in pend?pend[p]:p in failed?failed[p]:store?.all()[p],d);delete failed[p];pend[p]=copy(d);clearTimeout(timers[p]);timers[p]=setTimeout(()=>pump(p),350)}
@@ -379,7 +376,7 @@ function flat(p,d){const o={};if(p.startsWith('days/')){const b=d?blocksOf(d):ca
 const canon=v=>JSON.stringify(v,(k,x)=>x&&typeof x==='object'&&!Array.isArray(x)?Object.fromEntries(Object.entries(x).sort(([a],[b])=>a<b?-1:1)):x)??'null',eq=(a,b)=>canon(a??null)===canon(b??null);
 function record(p,was,d){if(quiet||!store)return;const a=flat(p,was),b=flat(p,d),ch={};
  if(!was&&p.startsWith('items/'))ch.gone=[true,null];else for(const k of new Set([...Object.keys(a),...Object.keys(b)]))if(!eq(a[k],b[k])&&!(k==='bed'&&!a[k]))ch[k]=[a[k]??null,b[k]??null];
- if(!Object.keys(ch).length)return;if(!step){if(undoFn)$('toast').hidden=true;undoFn=null;hist.push(step={t:Date.now(),d:{}})}
+ if(!Object.keys(ch).length)return;if(!step)hist.push(step={t:Date.now(),d:{}})
  const o=step.d[p]=step.d[p]||{};for(const k in ch){if(o.gone?.[0]&&k!=='gone')continue;if(k in o)ch[k][0]=o[k][0];if(eq(...ch[k]))delete o[k];else o[k]=ch[k]}
  if(!Object.keys(o).length)delete step.d[p];keepHist();queueMicrotask(endStep)}
 function endStep(){if(!step||dl?.was)return;if(!Object.keys(step.d).length){hist=hist.filter(s=>s!==step);keepHist()}step=null}
@@ -397,15 +394,9 @@ function undoStep(s){const to={};for(const p in s.d){const c=p==='settings/main'
    d.taps=(d.taps||[]).map(e=>'tap:'+[e.t,e.id,e.v]in D?{...e,x:1}:e);if(d.rounds)d.rounds=d.rounds.filter(e=>!('round:'+e.t in D));
    if(s.nd)d.ev=[...(d.ev||[]),{t:Date.now(),a:'undo new day'}];days[now]=d;put(b,'tpl'in D?D.tpl||'':undefined,tap?.split(',')[1])}
  }finally{quiet=false}render();return true}
-/* a step in a few words */
-function stepName(s){const I=Object.keys(s.d).filter(p=>p.startsWith('items/')),D=s.d['days/'+now],M=s.d['settings/main']||{};
- if(s.nd)return'new day';if(M.templates||D?.tpl)return'template change';
- if(D){const tap=Object.keys(D).find(k=>k.startsWith('tap:'));if(tap){const[,id,v]=tap.split(',');return it(id).name+(v==='1'?' checked':' unchecked')}
-  const B=Object.keys(D).filter(k=>k.startsWith('b:'));return!B.length?'day start':B.length>1?'moved blocks':it(B[0].slice(2)).name+' blocks'}
- if(I.length===1&&!M.stowFree){const c=s.d[I[0]],n=it(I[0].slice(6)).name;return c.gone?(c.gone[0]?'added ':'removed ')+n:c.order?'new order':n+' edited'}
- if(I.length)return I.every(p=>s.d[p].gone?.[0])?'added '+I.length+' activities':I.every(p=>s.d[p].order&&Object.keys(s.d[p]).length===1)?'new order':'Visibility changes';
- return M.bed?'day end':'Visibility changes'}
-function undoLast(){endStep();hist=hist.filter(canUndo);const s=hist.pop();keepHist();if(!s)return;const name=stepName(s);toast(undoStep(s)?'Undid: '+name:"Can't undo, it has changed since")}
+function undoLast(){endStep();hist=hist.filter(canUndo);const s=hist.pop();keepHist();if(!s||undoStep(s))return;
+ /* changed since, maybe on another device: the arrow blinks red and nothing else happens */
+ const b=$('b-undo');if(b){b.classList.remove('no');b.offsetWidth;b.classList.add('no')}}
 /* model: a day holds blocks {activity id: [0|1 per half hour]}, 1 = used. Older days hold budget and log in minutes. */
 function blocksOf(d){if(d.blocks)return copy(d.blocks);const o={},sp={};for(const e of d.log||[])for(const k in e.parts)sp[k]=(sp[k]||0)+e.parts[k];
  for(const k in d.budget||{}){const n=Math.round(d.budget[k]/30);o[k]=zeros(n).map((_,i)=>i<Math.floor((sp[k]||0)/30)?1:0)}return o}
@@ -441,13 +432,13 @@ function moveSel(to,at){if(!chosen.size||!ok())return;const old=cur(),b=cur(),mo
  for(const id of spot?live().map(i=>i.id).filter(id=>take[id]):Object.keys(take)){const vals=b[id],out=new Set(take[id]);if(spot)take[id].sort((x,y)=>x-y);take[id].forEach(k=>moved.push(vals[k]));b[id]=vals.filter((_,k)=>!out.has(k))}
  if(to!=='free'&&moved.length){const a=[...(b[to]||[])];a.splice(spot?at:a.length,0,...moved);b[to]=a}
  if(!moved.length||!came&&b[to].join()===old[to].join()){chosen.clear();return render()}
- put(b);toast(came?'Moved '+hrs(came)+' to '+(to==='free'?'unallocated':it(to).name):'Reordered '+it(to).name,undoLast)}
+ put(b);}
 /* boxes dropped within their own activity trade places with the boxes they land on; only their spots in the row change, never the taps or the timeline */
 function trade(a,M){const to=new Set(M.values()),b=[...a],free=[...M.keys()].filter(k=>!to.has(k)).sort((x,y)=>x-y);
  [...to].filter(k=>!M.has(k)).sort((x,y)=>x-y).forEach((k,i)=>b[free[i]]=a[k]);for(const[k,t]of M)b[t]=a[k];return b}
 function swapSel(id,M){const old=cur(),b=cur(),a=b[id]||[];if(!ok()||[...M.values(),...M.keys()].some(k=>k>=a.length)){chosen.clear();return render()}
  b[id]=trade(a,M);if(b[id].join()===a.join()){chosen.clear();return render()}
- put(b);toast('Reordered '+it(id).name,undoLast)}
+ put(b);}
 /* one file: what happened, in time order, then how each day ended up */
 function csvText(){const q=x=>/[",\n]/.test(x)?'"'+String(x).replace(/"/g,'""')+'"':x,stamp=t=>t?iso(new Date(t))+' '+new Date(t).toTimeString().slice(0,8):'',h=n=>n===undefined?'':n/2,out=[['day','time','event','task','planned_hours','done_hours']];
  for(const day of Object.keys(days).sort()){const d=days[day],ev=[...(d.taps||[]).filter(e=>!e.x).map(e=>({...e,a:e.v?'check':'uncheck'})),...(d.ev||[])].sort((a,b)=>a.t-b.t);
@@ -455,7 +446,7 @@ function csvText(){const q=x=>/[",\n]/.test(x)?'"'+String(x).replace(/"/g,'""')+
   const end=(blocks,t,name)=>{for(const k in blocks){const a=blocks[k],c=a.filter(Boolean).length;if(a.length&&!(items[k]?.gone&&!c))out.push([day,stamp(t),name,it(k).name,a.length/2,c/2])}};
   for(const r of d.rounds||[])end(r.blocks,r.t,'final before new day');end(blocksOf(d),0,'final')}
  return out.map(r=>r.map(q).join(',')).join('\r\n')}
-function exportCsv(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csvText()],{type:'text/csv'}));a.download='time-budget-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Saved to your Downloads')}
+function exportCsv(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csvText()],{type:'text/csv'}));a.download='time-budget-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);}
 function logView(){const all=checks(),mine=new Set((days[now]?.taps||[]).map(e=>e.t));
  const rows=all.map((e,k)=>({...e,gap:k?dur(e.t-all[k-1].t):''})).reverse();let day='';const head=t=>{const d=new Date(t-4*36e5).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'});if(d===day)return'';day=d;return'<li class="logday">'+d+'</li>'};
  return '<h2 id="dlgh" tabindex="-1" autofocus>Log</h2><p class="quiet" id="since">'+since()+'</p>'+'<ul id="logl">'+(rows.length?rows.map(e=>{const i=it(e.id);return head(e.t)+'<li><time>'+new Date(e.t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+'</time><i style="--c:'+i.color+'"></i><span>'+esc(i.name)+(e.v?' checked':' unchecked')+'</span><em>'+(e.gap?'+'+e.gap:'')+'</em></li>'}).join(''):'<li>No taps yet</li>')+'</ul><div class="acts"><button type="button" data-a="close">Close</button></div>'}
@@ -562,12 +553,10 @@ function render(){if(drag||mv?.ghost)return;if(window.holding){window.missed=tru
 function fit(){}
 addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>render());
 const keep=()=>h?.snapshot?.(()=>({v:2,dl}));
-function settingsView(){const b=cur(),T=tpls(),sel=T.find(t=>t.id===days[now]?.tpl)||T.find(t=>same(t,b));return (store?user?'<div class="who"><span>Logged in as<br><b>'+esc(user.email||'')+'</b></span><button type="button" id="b-out" data-a="signout">Log out</button></div>':'<div class="who"><button type="button" id="b-in" data-a="signin">Sign in with Google</button></div>':'')+(syncErr?'<p class="quiet">'+esc(syncErr)+'</p>':'')+'<h2 id="dlgh" tabindex="-1" autofocus>Menu</h2><div class="picks"><button type="button" id="b-new" data-a="newday">New day</button><button type="button" id="b-add" data-a="item" data-v="">Add activity</button><button type="button" id="b-tpl" data-a="'+(sel?'tedit':'tnew')+'" data-v="'+(sel?sel.id:'')+'">Template: '+(sel?esc(sel.name)+(same(sel,b)?'':' (changed)'):'None')+'</button><button type="button" id="b-log" data-a="log">Log</button>'+(view.start&&view.times?'':'<button type="button" id="b-start2" data-a="start_at">Start time</button>')+''+'<button type="button" id="b-csv" data-a="export">Export CSV</button>'+'</div><div class="acts"><button type="button" data-a="close">Close</button></div>'}
+function settingsView(){const b=cur(),T=tpls(),sel=T.find(t=>t.id===days[now]?.tpl)||T.find(t=>same(t,b));return (store?user?'<div class="who"><span>Logged in as<br><b>'+esc(user.email||'')+'</b></span><button type="button" id="b-out" data-a="signout">Log out</button></div>':'<div class="who"><button type="button" id="b-in" data-a="signin">Sign in with Google</button></div>':'')+(signErr||syncErr?'<p class="quiet">'+esc(signErr||syncErr)+'</p>':'')+'<h2 id="dlgh" tabindex="-1" autofocus>Menu</h2><div class="picks"><button type="button" id="b-new" data-a="newday">New day</button><button type="button" id="b-add" data-a="item" data-v="">Add activity</button><button type="button" id="b-tpl" data-a="'+(sel?'tedit':'tnew')+'" data-v="'+(sel?sel.id:'')+'">Template: '+(sel?esc(sel.name)+(same(sel,b)?'':' (changed)'):'None')+'</button><button type="button" id="b-log" data-a="log">Log</button>'+(view.start&&view.times?'':'<button type="button" id="b-start2" data-a="start_at">Start time</button>')+''+'<button type="button" id="b-csv" data-a="export">Export CSV</button>'+'</div><div class="acts"><button type="button" data-a="close">Close</button></div>'}
 /* the activities Visibility lists: the live ones, plus any deleted since it was opened */
 const binned=w=>Object.values(items).filter(i=>i.gone&&w&&(w.items[i.id]&&!w.items[i.id].gone||w.added?.includes(i.id)));
 const stowRows=w=>[...tasks(),...binned(w)].sort((a,b)=>a.order-b.order);
-/* Visibility closed without Cancel: say what was deleted, with Undo */
-function stowDone(w){const B=binned(w);if(!B.length)return;const S=step;toast('Removed '+(B.length>1?B.length+' activities':B[0].name),()=>{step=S;B.forEach(i=>saveItem({...items[i.id],gone:false}));endStep();render()})}
 function sheet(){const g=$('dlg');if(!dl){queueMicrotask(endStep);return g.close()}
  if(dl.k==='stow'){const eye=(act,id,on,what,nm)=>'<button type="button" class="eyeb" id="'+act+'-'+id+'" data-a="'+act+'" data-v="'+id+'" aria-pressed="'+on+'" aria-label="'+nm+' in '+what+'">'+(act==='tlflip'?barsIcon(on):eyeIcon(on))+'</button>',bk=cur(),line=(c,nm,a,b,n,id,off,gone)=>'<div class="sh'+(off?' off':'')+(gone?' gone':'')+'" style="--c:'+c+'"'+(id?' data-sid="'+id+'"':'')+'>'+(id?'<button type="button" class="hdl" id="sh-'+id+'" data-sh="'+id+'" aria-label="Drag to reorder"><svg viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="M5 7h14M5 12h14M5 17h14"/></svg></button>':'')+(id?'<button type="button" class="nm" id="sn-'+id+'" data-a="sedit" data-v="'+id+'">'+nm+'</button>':'<span>'+nm+'</span>')+'<i></i><em title="blocks">'+n+'</em>'+a+b+(id?'<button type="button" class="eyeb" id="bin-'+id+'" data-a="bin" data-v="'+id+'" aria-pressed="'+!!gone+'" aria-label="Delete '+nm+'">'+binIcon+'</button>':'')+'</div>',y=$('stowl')?.scrollTop||0;
   g.innerHTML='<h2 id="dlgh" tabindex="-1" autofocus>Visibility</h2><div id="stowl">'+stowRows(dl.was).map(i=>line(i.color,esc(i.name),eye('tlflip',i.id,!i.hide,'timeline',esc(i.name)),eye('stowflip',i.id,!i.stow,'the task list',esc(i.name)),(bk[i.id]||[]).length,i.id,i.stow,i.gone)).join('')+line('#fff','Unallocated','<b></b>',eye('stowfree','free',!main.stowFree,'the task list','Unallocated'),48-used(bk),'',main.stowFree)+'</div><div class="acts end"><button type="button" id="s-plus" data-a="sadd" aria-label="Add activity">'+plusIcon+'</button><button type="button" class="go" data-a="close">Save</button><button type="button" data-a="scancel">Cancel</button></div>';if(!g.open)g.showModal();$('stowl').scrollTop=y;return}
@@ -583,14 +572,9 @@ function sheet(){const g=$('dlg');if(!dl){queueMicrotask(endStep);return g.close
  dl.k==='amt'?'<h2 id="dlgh">'+esc(it(e).name)+'</h2><label>Hours<input id="f-amt" type="number" inputmode="decimal" min="0" max="24" step="0.5" value="'+esc(dl.amt)+'"></label><div class="acts"><button class="go">Save</button>'+x+'</div>':
  hd+'Template</h2><label><input aria-label="Name" id="f-name" maxlength="40" required value="'+esc(dl.name)+'" placeholder="Template name"></label><div class="acts tacts">'+(e?'<button class="go">Save</button><button type="button" data-a="tas">Save as</button><button type="button" data-a="tdel">Delete</button>':'<button class="go">Save as</button>')+(tpls().length?'<button type="button" data-a="tpick">Open</button>':'')+x+'</div>')+'</form>';
  if(!g.open)g.showModal()}
-function toast(t,f){undoFn=f;$('toast').innerHTML='<span>'+esc(t)+'</span>'+(f?'<button data-a="undo">Undo</button>':'');$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,5000);placeToast()}
-/* a message goes between the bottom buttons and the build number; if it doesn't fit there, just above the buttons */
-function placeToast(){const t=$('toast'),b=$('tools')?.getBoundingClientRect(),v=$('ver').getBoundingClientRect();if(t.hidden)return;t.style.top=t.style.bottom='';if(!b?.height||!v.height)return;
- const h=t.offsetHeight,n=(v.top+v.bottom)/2-9;if(n>=innerHeight)return;
- t.style.top=Math.round(n-b.bottom>=h+8?(b.bottom+n-h)/2:b.top-h-6)+'px';t.style.bottom='auto'}
 function placeSync(){const s=$('sync'),b=$('b-set')?.getBoundingClientRect();s.hidden=!b?.height;if(b){s.style.left=b.left-32+'px';s.style.top=Math.round((b.top+b.bottom)/2-12)+'px'}}
 let syncT;function showSync(){placeSync();$('sync').classList.add('on');clearTimeout(syncT);syncT=setTimeout(()=>$('sync').classList.remove('on'),2500)}
-const place=()=>{placeToast();placeSync()};addEventListener('scroll',place,{passive:true});addEventListener('resize',place);new ResizeObserver(place).observe(document.querySelector('main'));
+addEventListener('scroll',placeSync,{passive:true});addEventListener('resize',placeSync);new ResizeObserver(placeSync).observe(document.querySelector('main'));
 const counts=b=>Object.fromEntries(live().filter(i=>b[i.id]?.length).map(i=>[i.id,b[i.id].length]));
 const act={ gridv:()=>setView({grid:!view.grid}),/* its icon is the view that is showing */
  clock:()=>{clockOpen=!clockOpen;render();$('b-clock').focus()}, 
@@ -598,7 +582,7 @@ const act={ gridv:()=>setView({grid:!view.grid}),/* its icon is the view that is
  end_at:()=>{dl={k:'end',id:'',val:view.bed};sheet()},
  start_at:()=>{dl={k:'start',id:'',val:startAt()};sheet()},
  boxalign:v=>{main={...main,boxRight:v==='r'};save('settings/main',main);render();if(dl?.k==='view'){sheet();$('ba-'+v).focus()}},
- settings:()=>{dl={k:'set',id:''};sheet()},view:()=>{dl={k:'view',id:'',was:{view:{...view},box:!!main.boxRight}};sheet()},vcancel:()=>{const w=dl?.was;dl=null;sheet();if(!w)return;if(!!main.boxRight!==w.box){main={...main,boxRight:w.box};save('settings/main',main)}setView(w.view)},
+ settings:()=>{signErr='';dl={k:'set',id:''};sheet()},view:()=>{dl={k:'view',id:'',was:{view:{...view},box:!!main.boxRight}};sheet()},vcancel:()=>{const w=dl?.was;dl=null;sheet();if(!w)return;if(!!main.boxRight!==w.box){main={...main,boxRight:w.box};save('settings/main',main)}setView(w.view)},
  names:()=>setView({names:!view.names?true:view.names==='h'?false:'h'}),/* off, names, names with hours */
  elflip:()=>{elTap=Date.now();setView({eldown:!view.eldown})},
  vset:v=>{const[k,x]=v.split(':');setView({[k]:k==='top'?x==='true':x});sheet();$('v-'+k+'-'+x)?.focus()},vflip:k=>{setView({[k]:!view[k]});sheet();$('v-'+k)?.focus()},
@@ -615,35 +599,35 @@ const act={ gridv:()=>setView({grid:!view.grid}),/* its icon is the view that is
  bsize:d=>{const el=document.querySelector('.row:not(.none) .boxes');if(!el)return;const W=rowIn(el),n=(view.ac||size())-d,z=boxFor(W,n);if(n>=4&&(d>0?z<=100:z>=12))setView({ac:n});sheet();$('bs-'+(d>0?'more':'less')).focus()},
  esize:d=>{setView({es:Math.round(Math.min(2.5,Math.max(.9,view.es+d*.1))*10)/10});sheet();$('es-'+(d>0?'more':'less')).focus()},
  fsize:d=>{setView({fs:Math.round(Math.min(2.5,Math.max(.9,view.fs+d*.1))*10)/10});sheet();$('fs-'+(d>0?'more':'less')).focus()},
- newday:()=>{dl=null;sheet();const was=cur(),b=cur();for(const k in b)b[k]=zeros(b[k].length);const t=Date.now(),any=Object.values(was).some(a=>a.some(Boolean));days[now]={...(days[now]||{}),t0:t,ev:[...(days[now]?.ev||[]),{t,a:'new day'}],rounds:[...(days[now]?.rounds||[]),...(any?[{t,blocks:was}]:[])]};put(b);if(step)step.nd=1,keepHist();toast('New day started',undoLast)},
+ newday:()=>{dl=null;sheet();const was=cur(),b=cur();for(const k in b)b[k]=zeros(b[k].length);const t=Date.now(),any=Object.values(was).some(a=>a.some(Boolean));days[now]={...(days[now]||{}),t0:t,ev:[...(days[now]?.ev||[]),{t,a:'new day'}],rounds:[...(days[now]?.rounds||[]),...(any?[{t,blocks:was}]:[])]};put(b);if(step)step.nd=1,keepHist();},
  look:()=>{main={...main,drain:!main.drain};save('settings/main',main);render()},
  clear:()=>{chosen.clear();render()},
  hit:(v,t)=>{if(!chosen.size&&v==='free')return;if(ro||chosen.size){const key=v+':'+t.dataset.k;chosen.has(key)?chosen.delete(key):chosen.add(key);return render()}const b=cur(),a=b[v],k=+t.dataset.k,on=!!a[k];a[k]=on?0:1;days[now]={...(days[now]||{}),taps:[...(days[now]?.taps||[]),{t:Date.now(),id:v,v:on?0:1,n:a.length,d:a.filter(Boolean).length}]};put(b,undefined,v)},
  log:()=>{dl={k:'log',id:''};sheet()},export:()=>{dl=null;sheet();exportCsv()},
- signin:()=>{dl=null;sheet();if(!cloud)return toast('Sign-in could not load. Check your connection');firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>toast('Sign-in failed: '+e.code))},
- signout:()=>{dl=null;sheet();firebase.auth().signOut().then(()=>toast('Signed out. Data stays on this device'))},
+ signin:()=>{dl=null;sheet();const bad=t=>{signErr=t;dl={k:'set',id:''};sheet()};if(!cloud)return bad('Sign-in could not load. Check your connection');firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>{if(!/popup-closed|cancelled-popup/.test(e.code))bad('Sign-in failed: '+e.code)})},
+ signout:()=>{dl=null;sheet();firebase.auth().signOut()},
  more:v=>{const b=cur();if(used(b)<48){setN(b,v,(b[v]?.length||0)+1);put(b)}},less:v=>{const b=cur();setN(b,v,(b[v]?.length||0)-1);put(b)},
  amt:v=>{dl={k:'amt',id:v,amt:(cur()[v]?.length||0)/2||''};sheet();$('f-amt').select()},
  pick:v=>{v=+v;picks.has(v)?picks.delete(v):picks.add(v);render()},start:()=>{[...picks].sort((a,b)=>a-b).forEach(i=>addItem(START[i]));picks.clear();render()},
  ro:()=>{ro=!ro;chosen.clear();render()},left:v=>{saveItem({...items[v],right:false});render()},right:v=>{saveItem({...items[v],right:true});render()},
- fs:()=>(dl=null,sheet(),document.fullscreenElement)?document.exitFullscreen():document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>toast('Full screen is blocked here. Try it in Chrome')),
+ fs:()=>(dl=null,sheet(),document.fullscreenElement)?document.exitFullscreen():document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{}),
  item:v=>{const i=v?it(v):null;dl={k:'item',id:v,end:!!i?.end,hide:!!i?.hide,stow:!!i?.stow,name:i?.name||'',color:i?.color||freeCol()};sheet()},col:v=>{dl.color=v;dl.chart=false;sheet();$('f-sw').focus()},tlhide:()=>{dl.hide=!dl.hide;sheet();$('f-hide').focus()},liststow:()=>{dl.stow=!dl.stow;sheet();$('f-stow').focus()},just:v=>{dl.end=v==='r';sheet();$('j-'+v).focus()},chart:()=>{dl.chart=!dl.chart;sheet()},color:v=>{act.item(v);dl.chart=true;sheet()},
- gone:()=>{const i=items[dl.id],back=dl.back,was=dl.was;dl=null;sheet();saveItem({...i,gone:true});render();if(back){dl={k:back,id:'',was};return sheet()}toast('Removed '+i.name,undoLast)},
- load:v=>{const t=tpls().find(t=>t.id===v),old=cur(),was=days[now]?.tpl||'',b={};for(const i of live())if(t.n[i.id]){const d=(old[i.id]||[]).filter(x=>x).length;b[i.id]=zeros(t.n[i.id]).map((_,k)=>k<d?1:0)}
-  put(b,v);toast('Using '+t.name,undoLast)},
+ gone:()=>{const i=items[dl.id],back=dl.back,was=dl.was;dl=null;sheet();saveItem({...i,gone:true});render();if(back){dl={k:back,id:'',was};return sheet()}},
+ load:v=>{const t=tpls().find(t=>t.id===v),old=cur(),b={};for(const i of live())if(t.n[i.id]){const d=(old[i.id]||[]).filter(x=>x).length;b[i.id]=zeros(t.n[i.id]).map((_,k)=>k<d?1:0)}
+  put(b,v);},
  tnew:()=>{dl={k:'tpl',id:'',name:''};sheet()},tedit:v=>{dl={k:'tpl',id:v,name:tpls().find(t=>t.id===v).name};sheet()},
- tupd:v=>{const old=tpls();dl=null;sheet();saveMain(old.map(t=>t.id===v?{...t,n:counts(cur())}:t));toast('Template updated',undoLast)},
- tas:()=>{let name=(dl.name||'').trim();if(!name)return $('f-name').focus();const T=tpls();for(let k=2,base=name;T.some(t=>t.name===name);k++)name=base+' '+k;const id=uid();dl=null;sheet();saveMain([...T,{id,name,n:counts(cur())}]);put(cur(),id);toast('Saved as '+name)},
- tdel:()=>{const old=tpls(),v=dl.id;dl=null;sheet();saveMain(old.filter(t=>t.id!==v));toast('Template deleted',undoLast)},
+ tupd:v=>{const old=tpls();dl=null;sheet();saveMain(old.map(t=>t.id===v?{...t,n:counts(cur())}:t));},
+ tas:()=>{let name=(dl.name||'').trim();if(!name)return $('f-name').focus();const T=tpls();for(let k=2,base=name;T.some(t=>t.name===name);k++)name=base+' '+k;const id=uid();dl=null;sheet();saveMain([...T,{id,name,n:counts(cur())}]);put(cur(),id);},
+ tdel:()=>{const old=tpls(),v=dl.id;dl=null;sheet();saveMain(old.filter(t=>t.id!==v));},
  rename:v=>{act.item(v);$('f-name').select()},
  tpick:()=>{dl={k:'pick',id:''};sheet()},pickt:v=>{dl=null;sheet();act.load(v)},
- close:()=>{const d=dl;dl=d?.back?{k:d.back,id:'',was:d.was}:null;sheet();if(d?.k==='stow')stowDone(d.was)},undo:()=>{$('toast').hidden=true;const f=undoFn;undoFn=null;f?.()},undolast:undoLast,
+ close:()=>{const d=dl;dl=d?.back?{k:d.back,id:'',was:d.was}:null;sheet();},undolast:undoLast,
  retry:()=>{for(const p of Object.keys(failed)){pend[p]=failed[p];delete failed[p];pump(p)}note()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled&&(ok()||['close','retry'].includes(b.dataset.a)))act[b.dataset.a](b.dataset.v,b)});
 document.addEventListener('change',e=>{if(e.target.id==='s-start'&&e.target.value&&ok()){days[now]={...(days[now]||{}),t0:new Date(now+'T'+e.target.value).getTime()};return put(cur())}
 if(e.target.id==='s-tpl'&&e.target.value&&ok())act.load(e.target.value)});
-$('dlg').addEventListener('close',()=>{if($('dlg').open)return;const w=dl?.was;dl=null;fit();keep();if(w?.items)stowDone(w);endStep()});
+$('dlg').addEventListener('close',()=>{if($('dlg').open)return;dl=null;fit();keep();endStep()});
 $('dlg').addEventListener('focusin',e=>{if(e.target.id==='f-bh'||e.target.id==='f-bm')e.target.select()});
 $('dlg').addEventListener('change',e=>{if(e.target.id==='f-bh'||e.target.id==='f-bm')sheet()});
 let sdrag=null;
@@ -663,10 +647,10 @@ $('dlg').addEventListener('submit',e=>{e.preventDefault();if(!dl||!ok())return;c
  if(d.k==='end'){const v=$('f-end').value;if(!v)return;dl=null;sheet();return setView({bed:v})}
  if(d.k==='start'){const v=$('f-start').value;if(!v)return;dl=null;sheet();
   days[now]={...(days[now]||{}),t0:new Date(now+'T'+v).getTime()};put(cur());return render()}
- if(d.k==='amt'){const b=cur(),room=48-used(b)+(b[d.id]?.length||0),n=Math.max(0,Math.round((+d.amt||0)*2));setN(b,d.id,Math.min(n,room));put(b);if(n>room)toast('Only '+hrs(room)+' fit in the day')}
+ if(d.k==='amt'){const b=cur(),room=48-used(b)+(b[d.id]?.length||0),n=Math.max(0,Math.round((+d.amt||0)*2));setN(b,d.id,Math.min(n,room));put(b);}
  else if(!name)return;
  else if(d.k==='item'){d.id?saveItem({...it(d.id),name,color:d.color,end:d.end,hide:d.hide,stow:d.stow}):d.fresh=addItem(name,d.color,d.end,d.hide,d.stow)}
- else if(d.id){const old=tpls();saveMain(old.map(t=>t.id===d.id?{...t,name,n:counts(cur())}:t));put(cur(),d.id);toast('Template saved',undoLast)}
+ else if(d.id){const old=tpls();saveMain(old.map(t=>t.id===d.id?{...t,name,n:counts(cur())}:t));put(cur(),d.id);}
  else{const id=uid();saveMain([...tpls(),{id,name,n:counts(cur())}]);put(cur(),id)}
  dl=null;sheet();render();if(d.back){if(d.fresh)(d.was.added=d.was.added||[]).push(d.fresh);dl={k:d.back,id:'',was:d.was};sheet();if(d.fresh)$('sn-'+d.fresh).scrollIntoView({block:'nearest'})}});
 /* tap a task name or empty part of a row to drop the selection there */
@@ -743,8 +727,8 @@ for(const n of['pointerup','pointercancel'])document.addEventListener(n,unlift);
 document.addEventListener('touchmove',e=>{if(drag)e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>{if(e.target.closest('.lab'))e.preventDefault()});
 /* a tap on the day, as a timeline or as a grid: the order tapped, or sorted like the list */
-document.addEventListener('click',e=>{if(!ok()||!e.target.closest('#grid,#pgrid'))return;const w=view.grid?'Grid':'Top bar';
-main={...main,tapOrder:!main.tapOrder};save('settings/main',main);render();toast(w+(main.tapOrder?': order you tapped':': list order'))});
+document.addEventListener('click',e=>{if(!ok()||!e.target.closest('#grid,#pgrid'))return;
+main={...main,tapOrder:!main.tapOrder};save('settings/main',main);render()});
 function slot(el,dy){let d=$('slot');if(!d){d=document.createElement('div');d.id='slot';document.body.appendChild(d)}const r=el.getBoundingClientRect();
  d.style.cssText='left:'+(r.left+scrollX)+'px;top:'+(r.top-dy+scrollY)+'px;width:'+r.width+'px;height:'+r.height+'px';d.style.borderRadius=getComputedStyle(el).borderRadius}
 function seed(){const b={};[['Eat',4,'#ff8a3d'],['Work',16,'#5b8cff'],['Drive',2,'#ffdc1f'],['Chores',4,'#3ddc84'],['Free time',4,'#f45ee0'],['Gym',2,'#ff5252'],['Sleep',16,'#85868c']].forEach(([name,n,color],k)=>{const id=name==='Sleep'?'sleep':uid();saveItem({id,name,color,order:k+1});b[id]=zeros(n)});put(b)}
@@ -799,13 +783,16 @@ function localDb(){const K='time-budget';let st={},subs=[];
  return{collection:c=>coll(c),doc:p=>({onSnapshot:n=>on(()=>n(snap(p))),set:async d=>{st[p]=copy(d);st[p]._u=Date.now();keepSt();push(p)}})}}
 /* sync: signed out, nothing below touches the data */
 const CFG={apiKey:'AIzaSyDx4y9-mBHSIMfd7OYpUhSvMnLCtILBs9E',authDomain:'time-5992b.firebaseapp.com',projectId:'time-5992b',storageBucket:'time-5992b.firebasestorage.app',messagingSenderId:'592583032356',appId:'1:592583032356:web:3c997497abed234b4b22b1'};
-let store=null,cloud=null,user=null,linked=false,stops=[],syncErr='',sent={n:0,bad:false}; /* sent: changes still on their way to the account */
+let store=null,cloud=null,user=null,linked=false,stops=[],syncErr='',signErr='',unsent=new Set(),sent={n:0,bad:false}; /* unsent: changes the account refused; they are tried again after the next one that works */ /* sent: changes still on their way to the account */
 const SEEDS=['Eat','Work','Drive','Chores','Free time','Gym','Sleep'];
 const pristine=D=>Object.entries(D).every(([p,d])=>p.startsWith('items/')?SEEDS.includes(d.name):p.startsWith('days/')?!(d.taps||[]).length:!(d.at||[]).length&&!(d.templates||[]).length);
 const union=(a,b)=>[...new Map([...(a||[]),...(b||[])].map(e=>[[e.t,e.id,e.a,e.v].join(),e])).values()].sort((x,y)=>x.t-y.t);
 const joined=(p,l,r)=>l&&p.startsWith('days/')?{...r,taps:union(l.taps,r.taps),ev:union(l.ev,r.ev)}:r;
-function syncFail(e){syncErr=e.code==='permission-denied'?'Sync is blocked until the database rules are published':'Sync problem: '+(e.code||e.message);toast(syncErr)}
-function push(p){if(!linked)return;const d=copy(store.all()[p]);d._u=d._u||Date.now();const u=sent;u.n++;cloud.doc('users/'+user.uid+'/'+p).set(d).then(()=>{syncErr=''}).catch(e=>{u.bad=true;syncFail(e)}).then(()=>{if(--u.n)return;if(!u.bad&&u===sent)showSync();u.bad=false})}
+function syncFail(e){syncErr=e.code==='permission-denied'?'Sync is blocked until the database rules are published':'Sync problem: '+(e.code||e.message);showBad()}
+/* the cloud turns red and stays until everything is through; the Menu says why */
+function showBad(){$('sync').classList.toggle('bad',!!syncErr);placeSync()}
+let deaf=false;const retrying=new Set();/* deaf: the account stopped telling us about changes, until the app is opened again */
+function push(p){if(!linked)return;const d=copy(store.all()[p]);d._u=d._u||Date.now();const u=sent;u.n++;cloud.doc('users/'+user.uid+'/'+p).set(d).then(()=>{if(u!==sent)return;unsent.delete(p);const L=[...unsent].filter(x=>!retrying.has(x));if(!unsent.size&&!deaf){syncErr='';showBad()}L.forEach(x=>{retrying.add(x);push(x)})}).catch(e=>{if(u!==sent)return;unsent.add(p);u.bad=true;syncFail(e)}).then(()=>retrying.delete(p)).then(()=>{if(--u.n)return;if(!u.bad&&u===sent)showSync();u.bad=false})}
 function take(p,r){const l=store.all()[p];if(!l||(r._u||0)>(l._u||0))store.put(p,joined(p,l,r))}
 /* first meeting of this device and account decides whose data wins; after that the newer change wins */
 async function link(R){const L=store.all(),K='time-budget-sync',first=localStorage.getItem(K)!==user.uid,has=Object.keys(R).some(p=>p.startsWith('items/'));
@@ -822,10 +809,10 @@ function choose(R,L){const what=/Android|iPhone|iPad/i.test(navigator.userAgent)
  return new Promise(done=>{const g=document.createElement('dialog');g.id='choose';g.innerHTML='<h2>Which data do you want to keep?</h2><p class="quiet">The other copy gets replaced.</p><div class="picks">'+[['account','Synced data (from your account)',about(R)],['device','Data on this '+what,about(L)]].map(([v,t,d])=>'<button type="button" data-pick="'+v+'"><b>'+t+'</b><br><small>'+d+'</small></button>').join('')+'<button type="button" data-pick="">Cancel and sign out</button></div>';
   const end=v=>{g.remove();done(v)};g.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(b)end(b.dataset.pick)});g.addEventListener('cancel',()=>end(''));document.body.appendChild(g);g.showModal()})}
 function watch(){const got={};let asked=false;for(const c of['items','days','settings'])stops.push(cloud.collection('users/'+user.uid+'/'+c).onSnapshot({includeMetadataChanges:true},q=>{if(q.metadata.fromCache&&!linked)return;const R={};q.docs.forEach(s=>R[c+'/'+s.id]=s.data());
-  if(linked)for(const p in R)take(p,R[p]);else{got[c]=R;if(got.items&&got.days&&got.settings&&!asked){asked=true;link({...got.items,...got.days,...got.settings})}}},syncFail))}
+  if(linked)for(const p in R)take(p,R[p]);else{got[c]=R;if(got.items&&got.days&&got.settings&&!asked){asked=true;link({...got.items,...got.days,...got.settings})}}},e=>{deaf=true;syncFail(e)}))}
 function startSync(){const script=n=>new Promise((yes,no)=>{const e=document.createElement('script');e.src='https://www.gstatic.com/firebasejs/13.5.1/firebase-'+n+'-compat.js';e.onload=yes;e.onerror=no;document.head.appendChild(e)});
  (window.firebase?Promise.resolve():script('app').then(()=>Promise.all([script('auth'),script('firestore')]))).then(()=>{firebase.initializeApp(CFG);cloud=firebase.firestore();cloud.settings({ignoreUndefinedProperties:true,merge:true});
-  firebase.auth().onAuthStateChanged(u=>{stops.forEach(f=>f());stops=[];linked=false;syncErr='';sent={n:0,bad:false};user=u;if(u)watch();if(dl?.k==='set')sheet()})}).catch(()=>{})}
+  firebase.auth().onAuthStateChanged(u=>{stops.forEach(f=>f());stops=[];linked=false;syncErr='';deaf=false;unsent.clear();retrying.clear();showBad();sent={n:0,bad:false};user=u;if(u)watch();if(dl?.k==='set')sheet()})}).catch(()=>{})}
 /* loading */
 const die=()=>{dead='This page lost its connection to your saved data. Close it and open it again.';render()};
 const tick=()=>{const t=today();if(t!==now){now=t;render()}};
