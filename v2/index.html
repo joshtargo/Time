@@ -312,42 +312,23 @@ body.sized #list .boxes.boxes{justify-content:start;padding-inline:var(--pl,4px)
 body.nonames .row:has(.boxes>*) .lab,body.nonames .free:has(.boxes>*) span{display:none}
 /* elapsed time in the center of the top row; the arrow hangs off the left so the time itself stays centered */
 .foot.clock{position:relative}.foot.clock>#b-el#b-el{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);flex:none;display:grid;place-items:center;min-width:88px;height:44px;min-height:44px;padding:0 8px;border:0;background:none}.foot.clock #b-el>span{position:relative;font-size:calc(12.5px*var(--es,1));font-weight:400;line-height:1;color:var(--soft)}#dlg .vrow>div b.eprev{font-size:min(21px,calc(12.5px*var(--es,1)));font-weight:400;color:var(--soft)}#b-el b{font-weight:400}#b-el svg{position:absolute;right:100%;top:50%;width:.6em;height:.7em;margin:-.33em .4em 0 0;color:#fff;animation:elout 4s both}@keyframes elout{0%,80%{opacity:1}100%{opacity:0}}
-/* plan mode: the timeline becomes a grid of 48 half hours, four hours to a line; times on top, clear of the finger */
-body.planning #grid{display:none!important}body.planning main.wrap{padding-top:6px;padding-bottom:72px}
-#plan{position:sticky;top:0;z-index:3;background:var(--bg);padding-bottom:6px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-#pread{display:flex;align-items:center;justify-content:center;gap:10px;height:40px;white-space:nowrap}#pread span{overflow:hidden;text-overflow:ellipsis;color:var(--soft);font-size:15px}#pread b{flex:none;font-size:21px;font-weight:600;font-variant-numeric:tabular-nums}
-#pgrid{display:grid;grid-template-columns:34px repeat(8,var(--pc,36px));grid-auto-rows:var(--pc,36px);gap:4px;justify-content:center}
-#pgrid small{align-self:center;white-space:nowrap;font-size:10px;color:var(--soft);font-variant-numeric:tabular-nums}
-#pgrid button{position:relative;min-height:0;padding:0;border-radius:var(--cr,15%)!important;background:var(--pan)}
-#pgrid .pl{background:#000;box-shadow:inset 0 0 0 2px var(--c);touch-action:none}#pgrid .solid{background:var(--c);touch-action:none}#pgrid .solid.on{background:var(--c);box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 3px #0008}
-#pgrid .on{background:color-mix(in srgb,var(--c) 45%,#000);box-shadow:inset 0 0 0 2px #fff}
-/* rows with nothing left have no eye button here, so their names need no room for it */
-body.planning #list .row.none .lab{padding-right:8px}
-/* a planned square swells under the finger; a selected one carries the four-way arrow: it can be moved */
-#pgrid :is(.pl,.solid):active{transform:scale(1.12);z-index:2}
-#pgrid .on::after{content:'';position:absolute;inset:16%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);pointer-events:none}
-#pbar #b-pstart{margin-right:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 12px;line-height:1.25;background:var(--pan);white-space:nowrap}#b-pstart small{color:var(--soft);font-size:12px;font-weight:400}#b-pstart span{font-size:16px;font-variant-numeric:tabular-nums}
-#pnow{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;pointer-events:none}
-#pctl{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}#pctl button{width:48px;height:44px;padding:0;display:grid;place-items:center}#pctl button[aria-pressed=true]{background:var(--ink);color:#19191b}#pctl i{width:10px}
-.boxes button[data-a=phit]{touch-action:none}.boxes button.psel{background:color-mix(in srgb,var(--c) 45%,#000)!important;box-shadow:inset 0 0 0 2px #fff!important}
-#pbar{position:fixed;z-index:8;left:0;right:0;bottom:0;background:linear-gradient(transparent,#000 14px);padding:20px 10px 10px;pointer-events:none}#pbar div{max-width:440px;margin:auto;display:flex;justify-content:flex-end;gap:8px}#pbar button{pointer-events:auto;min-width:84px}
 /* build number: fills the space under the buttons and sits in the middle of it */
-body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main.wrap{width:100%;box-sizing:border-box;flex:none}body:not(.planning) main.wrap{padding-bottom:0}
-#ver{flex:1 0 40px;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;color:#77777d;pointer-events:none}body.planning #ver{display:none}
+body{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}main.wrap{width:100%;box-sizing:border-box;flex:none}body main.wrap{padding-bottom:0}
+#ver{flex:1 0 40px;display:flex;align-items:center;justify-content:center;font-size:13px;line-height:1;color:#77777d;pointer-events:none}
 /* messages such as Undo stay clear of the build number, see placeToast; taps and drops pass through them, except on Undo */
 #toast{z-index:7;min-height:44px;padding:0 4px 0 16px;box-sizing:border-box;pointer-events:none}#toast button{pointer-events:auto;min-height:44px}
 /* a cloud with a check, at the left end of the button row: everything is backed up. Comes and goes, not a button */
 #sync{position:fixed;z-index:1;width:24px;height:24px;color:#8e8e96;pointer-events:none;opacity:0;transition:opacity .6s}#sync.on{opacity:1}#sync svg{display:block;width:100%;height:100%}
 /* the grid button: the same day as 48 squares instead of thin bars, across the whole width */
 body.gridview #grid{display:none!important}
-#mgrid{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0 6px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}@media (max-height:520px){#mgrid{position:static}}
-#mgrid #pgrid{justify-content:start;grid-template-columns:repeat(var(--across),var(--pc,26px));gap:var(--pg,4px)}#mgrid #pgrid .hid{opacity:.35}
-#mgrid #pgrid .aim{background:color-mix(in srgb,var(--c) 30%,#000);box-shadow:inset 0 0 0 3px var(--c)}
-#aimt{position:fixed;z-index:9;left:50%;transform:translateX(-50%);height:40px;display:flex;align-items:center;padding:0 16px;background:var(--bg);border-radius:8px;font-size:21px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
+#mgrid{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0 6px}@media (max-height:520px){#mgrid{position:static}}
+#pgrid{display:grid;grid-template-columns:repeat(var(--across),var(--pc,26px));grid-auto-rows:var(--pc,26px);gap:var(--pg,4px)}
+#pgrid i{position:relative;border-radius:var(--cr,15%);background:var(--c,var(--pan))}#pgrid .hid{opacity:.35}
+#pnow{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff}
 </style>
 <div id="view"></div></main>
 <!-- BUILD NUMBER: raise by 1 with every push -->
-<div id="ver">build 191</div>
+<div id="ver">build 192</div>
 <dialog id="dlg" aria-labelledby="dlgh"></dialog>
 <div id="toast" role="status" hidden></div>
 <div id="sync" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19a5 5 0 0 1-.6-9.96A6 6 0 0 1 18 9.5a4.8 4.8 0 0 1-.5 9.5z"/><path d="M9 13.6l2.2 2.2 4-4.2"/></svg></div>
@@ -397,7 +378,7 @@ const taps=()=>Object.values(days).flatMap(d=>d.taps||[]).sort((a,b)=>a.t-b.t);
 const dur=ms=>{const m=Math.max(0,Math.floor(ms/60000));return m<60?m+'m':Math.floor(m/60)+'h '+pad(m%60)+'m'};
 const checks=()=>taps().filter(e=>e.v);
 const since=()=>{const l=checks().pop(),t0=days[now]?.t0||0;return t0&&(!l||l.t<t0)?dur(Date.now()-t0)+' since day started':l?dur(Date.now()-l.t)+' since last tap':'no taps yet'};
-let planOn=false,pwas=null,pday='',plans={},full={b:[],e:[]},ses=null,rsel=new Set(),pd=null,pt0=null,pmsg='',pun=[];
+let full={b:[],e:[]};/* checked half hours in order: b from Day start on, e at the end of the day */
 let logOpen=false,chosen=new Set(),mv=null,skip=false;
 /* move the selected half hours onto a task, or back to unallocated */
 /* move the chosen boxes to a task, at a given place among its other boxes, or at the end */
@@ -435,14 +416,13 @@ function snapBars(){const g=$('grid'),r=g.getBoundingClientRect(),p=devicePixelR
  if(!best||!I.length)return null;const wide=W/N/p>=11,gap=wide?Math.round(Math.min(4.5,W/N/p*.22)*p):best.gap+1,w=Math.max(1,Math.floor((W-(N-1)*gap)/N)),used=N*w+(N-1)*gap,pad=Math.ceil(r.left*p+Math.floor((W-used)/2))/p-r.left,c=g.querySelector('canvas')||g.appendChild(document.createElement('canvas')),H=Math.round((R===1?34:26)*p),step=Math.round(36*p),rad=wide?Math.min(w/2,w*view.cr/100*1.6):0;
  e=Math.ceil(r.left*p)/p-r.left,CW=Math.floor((r.width-e)*p);c.width=CW;M=Math.round(2*p);c.height=H+(R-1)*step+2*M;c.style.cssText='position:absolute;top:10px;left:'+e+'px;width:'+CW/p+'px;height:'+c.height/p+'px';
  const x=c.getContext('2d');x.fillStyle=getComputedStyle(g).getPropertyValue('--pan')||'#28282b';x.fillRect(0,0,c.width,c.height);x.translate(Math.round((pad-e)*p),M);I.forEach((i,k)=>{i.style.visibility='hidden';x.fillStyle=i.style.getPropertyValue('--c')||'#000';const X=(k%N)*(w+gap),Y=Math.floor(k/N)*step;x.save();x.beginPath();x.roundRect?x.roundRect(X,Y,w,H,rad):x.rect(X,Y,w,H);x.clip();x.fillRect(X,Y,w,H);
-  const pc=i.style.getPropertyValue('--p');if(pc){const o=Math.max(1,Math.round(1.2*p));x.fillStyle=pc;x.fillRect(X,Y,w,H);x.fillStyle='#000';x.beginPath();x.roundRect?x.roundRect(X+o,Y+o,w-2*o,H-2*o,Math.max(0,rad-o)):x.rect(X+o,Y+o,w-2*o,H-2*o);x.fill()}
   if(!i.style.getPropertyValue('--c')&&k+1<=(Date.now()-startMs())/1800000-tl.lead){x.fillStyle='#fff';const h=Math.round(2*p);x.fillRect(X,Y+H-h,w,h)}x.restore()});
  return{pad,used:used/p,N,R,cell:(w+gap)/p,edge:M/p,tall:(H+(R-1)*step)/p}}
 addEventListener('resize',()=>{lay();tickNow()});document.fonts?.ready.then(()=>render());
 const hm=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 /* what is left of the 24 hours that began at the start time */
 /* how this device shows things; not part of the synced data */
-const VK='time-budget-view';let view={fs:1,bs:1,cr:15,wr:'even',lr:false,va:'m',start:true,now:true,left:true,since:true,to:'day',bed:'23:00',names:true,tlon:true,times:true,timepos:'bottom',trows:'1',eldown:false,timer:true,hidet:false,hideb:false,pmode:'over',grid:false};
+const VK='time-budget-view';let view={fs:1,bs:1,cr:15,wr:'even',lr:false,va:'m',start:true,now:true,left:true,since:true,to:'day',bed:'23:00',names:true,tlon:true,times:true,timepos:'bottom',trows:'1',eldown:false,timer:true,hidet:false,hideb:false,grid:false};
 try{view={...view,...JSON.parse(localStorage.getItem(VK)||'{}')}}catch(e){}
 view.es??=view.fs;/* the timer had the label size before it got its own */
 function applyView(){Object.assign(view,TIMES_FIXED);if(view.top){view.va='t'}delete view.top;document.body.style.setProperty('--fs',view.fs);document.body.style.setProperty('--es',view.es);document.body.style.setProperty('--cr',view.cr+'%');document.body.classList.toggle('topnames',view.va!=='m');document.body.classList.toggle('botnames',view.va==='b');document.body.classList.toggle('labr',!!view.lr);document.body.classList.toggle('nonames',!view.names);document.body.classList.toggle('timetop',view.timepos==='top');document.body.dataset.va=view.va}
@@ -458,14 +438,11 @@ function pullView(){if(!main.disp||sameDisp())return;view={...view,...main.disp}
 function setView(o){view={...view,...o};keepView();applyView();pushView();render()}
 const span=ms=>{const m=Math.max(0,Math.floor(ms/60000));return Math.floor(m/60)+'h'+pad(m%60)+'m'};
 const endMs=()=>{const d=new Date(startMs()),[h,m]=view.bed.split(':');d.setHours(+h,+m,0,0);if(d<=startMs())d.setDate(d.getDate()+1);return d.getTime()};
-/* since the last checked block: from the end of the latest one that has begun, and of those checked right after it. An empty half hour
-   further back doesn't count, nor does a block placed later on. Below zero while blocks are checked ahead, so it never stands still.
-   Blocks filling the end of the day (Sleep) are left out */
-const lastGap=()=>{const t0=startMs();if(!t0)return 0;const c=psolid(),n=Math.floor((Date.now()-t0)/HALF);let N=48;while(N&&c[N-1]&&it(c[N-1].id).end)N--;
- let k=Math.min(n,N-1);while(k>=0&&!c[k])k--;k++;if(k>n)while(k<N&&c[k])k++;return Math.floor((Date.now()-t0-k*HALF)/1e3)};
+/* since the end of the checked blocks, which run from Day start without gaps; zero while blocks are checked ahead */
+const lastGap=()=>{const b=cur(),n=tasks().filter(x=>!x.end).reduce((a,x)=>a+(b[x.id]||[]).filter(Boolean).length,0);return !startMs()?0:Math.max(0,Math.floor((Date.now()-startMs()-n*HALF)/1e3))};
 /* the same seconds counting up, or counting down from 30 minutes; past 30 it goes below zero.
    Always runs in seconds, in the size and color of the task names; the arrow shows for 4 seconds after a tap */
-const elText=()=>{const g=lastGap(),s=view.eldown?1800-g:g,a=Math.abs(s),h=Math.floor(a/3600),m=Math.floor(a/60)%60;return (s<0?'−':'')+(h?h+':'+pad(m):m)+':'+pad(a%60)};
+const elText=()=>{const s=view.eldown?1800-lastGap():lastGap(),a=Math.abs(s),h=Math.floor(a/3600),m=Math.floor(a/60)%60;return (s<0?'−':'')+(h?h+':'+pad(m):m)+':'+pad(a%60)};
 const EL=4000;let elTap=0;
 const elBtn=()=>{if(!view.timer)return '';const a=Date.now()-elTap;return '<button type="button" id="b-el" data-a="elflip" aria-description="'+(view.eldown?'Counting down from 30 minutes':'Counting up since the last check')+'. Tap to switch"><span>'+(a<EL?'<svg viewBox="0 0 12 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="animation-delay:-'+a+'ms"><path d="'+(view.eldown?'M6 .8v12.4M1 8.2l5 5 5-5':'M6 13.2V.8M1 5.8l5-5 5 5')+'"/></svg>':'')+'<b id="t-el">'+elText()+'</b></span></button>'};
 const trIcon=v=>(v==='2'?[5,13]:[9]).map(y=>[2,7.2,12.4,17.6].map(x=>'M'+x+' '+y+'h4v6h-4z').join('')).join('');
@@ -501,14 +478,14 @@ let tl={n:48,lead:0};
 /* height a one-line task row has on this device, whatever its block and text size */
 /* the strip behind the timeline: the bars plus one bar gap above and below */
 function fitStrip(at){const g=$('grid'),l=$('nowline'),h=at.tall+2*at.edge;g.style.setProperty('--sh',h+'px');g.style.paddingBottom=h-20+'px';if(l&&at.R===1){l.style.top='9px';l.style.bottom='auto';l.style.height=h+2+'px'}}
-function tickNow(){const at=snapBars(),l=$('nowline');tl.at=at;if(!l)return;const n=(Date.now()-startMs())/1800000-tl.lead;l.hidden=!ok()||!startMs()||!(tl.n>0&&n>=0&&n<=tl.n);if(!at)return;fitStrip(at);const two=at.R===2,row=two&&n>at.N?1:0;
+function tickNow(){const at=snapBars(),l=$('nowline');if(!l)return;const n=(Date.now()-startMs())/1800000-tl.lead;l.hidden=!ok()||!startMs()||!(tl.n>0&&n>=0&&n<=tl.n);if(!at)return;fitStrip(at);const two=at.R===2,row=two&&n>at.N?1:0;
  l.style.left=at.pad+(two?Math.min(at.used,(n-row*at.N)*at.cell):n/tl.n*at.used)+'px';if(two){l.style.top=9+row*36+'px';l.style.bottom='auto';l.style.height=28+2*at.edge+'px'}}
 /* drawing */
 function note(){$('note').innerHTML=dead?esc(dead):Object.keys(failed).length?'Some changes were not saved. <button data-a="retry">Try again</button>':slow&&!ok()?'Still trying to reach your saved data.':temp}
 const same=(t,b)=>live().every(i=>(t.n[i.id]||0)===(b[i.id]?.length||0));
 /* a row's name, with the total time of all its boxes under it when the T button is on its second step */
 const label=(t,n)=>view.names==='h'?'<em class="lt">'+t+'<small>'+hrs(n)+'</small></em>':t;
-function render(){if(drag||mv?.ghost)return;if(pd){pd.missed=true;return}if(window.holding){window.missed=true;return}const f=document.activeElement?.id,b=ok()?cur():{},L=tasks(),tot=used(b);note();
+function render(){if(drag||mv?.ghost)return;if(window.holding){window.missed=true;return}const f=document.activeElement?.id,b=ok()?cur():{},L=tasks(),tot=used(b);note();
  const seg=(i,done)=>'<i'+(done?' class="done"':'')+' style="--c:'+i.color+'"></i>',bar=[],pinned=[],F=L,ck=i=>(b[i.id]||[]).filter(Boolean).length,out=i=>i.hide||(tlv().hidet&&(b[i.id]||[]).length>0&&ck(i)===b[i.id].length),add=i=>{(i.end?full.e:full.b).push(i.id);if(!out(i)&&!tlv().hideb)(i.end?pinned:bar).push(seg(i,1))};
  full={b:[],e:[]};
  tl={n:48-F.reduce((a,i)=>a+(out(i)?(b[i.id]||[]).length:tlv().hideb?ck(i):0),0),lead:F.reduce((a,i)=>a+(!i.end&&(out(i)||tlv().hideb)?ck(i):0),0)};
@@ -518,19 +495,14 @@ function render(){if(drag||mv?.ghost)return;if(pd){pd.missed=true;return}if(wind
   for(const i of F)for(let n=left[i.id];n>0;n--)add(i);
   for(const id of late)add(F.find(i=>i.id===id))}
  else for(const i of F)for(const v of b[i.id]||[])if(v)add(i);
- const pc=pcells(),gone=c=>c?.d&&out(it(c.id)),V=pc.map((c,s)=>s).filter(s=>!gone(pc[s]));for(let k=V.length-1;V.length>tl.n&&k>=0;k--)if(!pc[V[k]]?.d)V.splice(k,1);
- if(pdone().length){/* some checked blocks were moved by hand: every block sits at its own half hour */
-  tl={n:V.length,get lead(){const n=(Date.now()-startMs())/HALF;return pc.filter((c,s)=>s<n&&gone(c)).length}};pinned.length=0;
-  bar.splice(0,1/0,...V.map(s=>{const c=pc[s],i=c&&it(c.id);return !c?'<i></i>':c.d?seg(i,1):i.hide?'<i></i>':'<i style="--p:'+i.color+'"></i>'}))}
- while(bar.length+pinned.length<tl.n){const q=pc[bar.length+tl.lead],i=q&&it(q.id);bar.push(i&&!i.hide?'<i style="--p:'+i.color+'"></i>':'<i></i>')}tl.V=V;$('grid').innerHTML=bar.concat(pinned).join('')+'<b id="nowline" hidden></b>';tickNow();
+ while(bar.length+pinned.length<tl.n)bar.push('<i></i>');$('grid').innerHTML=bar.concat(pinned).join('')+'<b id="nowline" hidden></b>';tickNow();
  const T=tpls(),sel=T.find(t=>t.id===days[now]?.tpl)||T.find(t=>same(t,b));
- const P=planOn&&ok()&&L.length>0;document.body.classList.toggle('planning',P);if(P)chosen.clear();
- const G=!P&&!!view.grid&&ok()&&L.length>0;document.body.classList.toggle('gridview',G);if(G&&ses&&ses.sig!==psig())ses=null;
- $('view').innerHTML=P?planView(b,L):!ok()?(dead?'':'<p class="quiet" style="margin-top:16px">Loading</p>'):!L.length?'<div class="hd"><h2>Pick your activities</h2></div><div class="chips">'+START.map((n,i)=>'<button id="c-'+i+'" data-a="pick" data-v="'+i+'" aria-pressed="'+picks.has(i)+'">'+n+'</button>').join('')+'</div><div class="acts"><button class="go" id="b-start" data-a="start"'+(picks.size?'':' disabled')+'>Add these</button><button id="b-add" data-a="item" data-v="">Type my own</button></div>':
- (G?'<div id="mgrid"><div id="pgrid" role="group" aria-label="The day in half hours">'+gridSquares()+'</div></div>':'')+'<div id="list" role="group" aria-label="Activities">'+
- L.filter(i=>!stowed(i,b)).map(i=>{const a=b[i.id]||[],n=a.length,d=a.filter(x=>x).length,e=esc(i.name);return '<div class="row'+(n?'':' none')+'" data-id="'+i.id+'" style="--c:'+i.color+'"><button class="lab" id="n-'+i.id+'" data-a="item" data-v="'+i.id+'" aria-label="Edit '+e+(view.names==='h'?', '+hrs(n):'')+'">'+label(e,n)+'</button><div class="boxes">'+a.map((_,k)=>'<button id="g-'+i.id+'-'+k+'" data-a="hit" data-v="'+i.id+'" data-k="'+k+'"'+(chosen.has(i.id+':'+k)?' class="sel"':'')+' aria-pressed="'+!!a[k]+'" aria-label="'+e+', half hour '+(k+1)+'"></button>').join('')+'</div>'+(n?'':'<button type="button" class="eye" id="e-'+i.id+'" data-a="stow" data-v="'+i.id+'" aria-label="Hide the '+e+' row">'+eyeIcon(true)+'</button>')+(ro?'<div class="ctl"><button class="pm" id="m-'+i.id+'" data-a="less" data-v="'+i.id+'" aria-label="30 minutes less for '+e+'"'+(n?'':' disabled')+'>−</button><b>'+hrs(n)+'</b><button class="pm" id="p-'+i.id+'" data-a="more" data-v="'+i.id+'" aria-label="30 minutes more for '+e+'"'+(tot<48?'':' disabled')+'>+</button>'+('<button id="rn-'+i.id+'" data-a="rename" data-v="'+i.id+'">Rename</button>')+'<button class="sw" id="cl-'+i.id+'" data-a="color" data-v="'+i.id+'"><i></i>Color</button>'+('<button class="grip" id="h-'+i.id+'" data-h="'+i.id+'" aria-label="Move '+e+'. Drag, or use the up and down arrow keys"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button>')+'</div>':'')+'</div>'}).join('')+(!main.stowFree?'<div class="free'+(tot<48?'':' none')+'" data-id="free"><span>'+label('Unallocated',48-tot)+'</span><div class="boxes">'+Array.from({length:48-tot},(_,k)=>'<button id="g-free-'+k+'" class="blank'+(chosen.has('free:'+k)?' sel':'')+'" data-a="hit" data-v="free" data-k="'+k+'" aria-label="Unallocated half hour '+(k+1)+'"></button>').join('')+'</div>'+(tot<48?'':'<button type="button" class="eye" id="e-free" data-a="stowfree" aria-label="Hide the Unallocated row">'+eyeIcon(true)+'</button>')+'</div>':'')+'</div>'+'<div id="stowbar"><div id="tools"><button type="button" id="b-names" data-a="names" aria-label="Task names: '+(view.names==='h'?'shown with hours':view.names?'shown':'hidden')+'" aria-pressed="'+!!view.names+'">'+'<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">'+(view.names?'<path fill="currentColor" d="M4 4h16v3h-6.5v13h-3V7H4z'+(view.names==='h'?'M4 22h16v1.5H4z':'')+'"/>':'<path fill="none" stroke="currentColor" d="M4.5 4.5h15v4h-5v11h-5v-11h-5z"/>')+'</svg></button><button type="button" id="b-disp" data-a="view" aria-haspopup="dialog" aria-label="Display settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3zM12 16v4M8 20h8"/></svg></button>'+(L.length?'<button type="button" id="b-stow" data-a="stowlist" aria-haspopup="dialog" aria-label="'+(L.filter(i=>stowed(i,b)).length+(main.stowFree?1:0))+' hidden rows. Visibility">'+eyeIcon(!(L.filter(i=>stowed(i,b)).length+(main.stowFree?1:0)))+'</button>':'')+'<button type="button" id="b-clock" data-a="clock" aria-label="Times" aria-expanded="'+clockOpen+'"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>'+(document.fullscreenEnabled?'<button type="button" id="b-fsm" data-a="fs" aria-label="'+(document.fullscreenElement?'Exit full screen':'Full screen')+'"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(document.fullscreenElement?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')+'"/></svg></button>':'')+'<button type="button" id="b-plan" data-a="gridv" aria-label="'+(view.grid?'Show the timeline':'Show the grid')+'"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="'+(view.grid?[2,7.5,13,18.5].map(x=>'M'+x+' 4h3.5v16h-3.5z'):[3,10,17].flatMap(y=>[3,10,17].map(x=>'M'+x+' '+y+'h4v4h-4z'))).join('')+'"/></svg></button></div>'+(clockOpen?'<div class="foot clock">'+clockCells()+'</div>':'')+'</div>'+'<div class="foot clock"><svg id="logo" viewBox="0 0 44 44" width="44" height="44" role="img" aria-label="Time Budget"><rect x="0" y="0" width="13" height="13" rx="2" fill="#ccc"/><rect x="15.5" y="0" width="13" height="13" rx="2" fill="#ccc"/><rect x="31" y="0" width="13" height="13" rx="2" fill="#ccc"/><rect x="0.75" y="16.25" width="11.5" height="11.5" rx="1.5" fill="#000" stroke="#ccc" stroke-width="1.5"/><rect x="15.5" y="15.5" width="13" height="13" rx="2" fill="#ccc"/><rect x="31.75" y="16.25" width="11.5" height="11.5" rx="1.5" fill="#000" stroke="#ccc" stroke-width="1.5"/><rect x="0.75" y="31.75" width="11.5" height="11.5" rx="1.5" fill="#000" stroke="#ccc" stroke-width="1.5"/><rect x="15.5" y="31" width="13" height="13" rx="2" fill="#ccc"/><rect x="31.75" y="31.75" width="11.5" height="11.5" rx="1.5" fill="#000" stroke="#ccc" stroke-width="1.5"/></svg>'+elBtn()+'<button id="b-set" data-a="settings" aria-haspopup="dialog" aria-label="Menu" style="flex:none;width:44px;padding:0;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>'+'</div>'+(chosen.size?'<div id="selbar"><span>'+chosen.size+' selected. '+(view.names?'Drag, or tap an activity name':'Drag to move')+'</span><button data-a="clear">Clear</button></div>':'');
+ const G=!!view.grid&&ok()&&L.length>0;document.body.classList.toggle('gridview',G);
+ $('view').innerHTML=!ok()?(dead?'':'<p class="quiet" style="margin-top:16px">Loading</p>'):!L.length?'<div class="hd"><h2>Pick your activities</h2></div><div class="chips">'+START.map((n,i)=>'<button id="c-'+i+'" data-a="pick" data-v="'+i+'" aria-pressed="'+picks.has(i)+'">'+n+'</button>').join('')+'</div><div class="acts"><button class="go" id="b-start" data-a="start"'+(picks.size?'':' disabled')+'>Add these</button><button id="b-add" data-a="item" data-v="">Type my own</button></div>':
+ (G?'<div id="mgrid"><div id="pgrid" role="img" aria-label="The day in half hours">'+gridSquares()+'</div></div>':'')+'<div id="list" role="group" aria-label="Activities">'+
+ L.filter(i=>!stowed(i,b)).map(i=>{const a=b[i.id]||[],n=a.length,d=a.filter(x=>x).length,e=esc(i.name);return '<div class="row'+(n?'':' none')+'" data-id="'+i.id+'" style="--c:'+i.color+'"><button class="lab" id="n-'+i.id+'" data-a="item" data-v="'+i.id+'" aria-label="Edit '+e+(view.names==='h'?', '+hrs(n):'')+'">'+label(e,n)+'</button><div class="boxes">'+a.map((_,k)=>'<button id="g-'+i.id+'-'+k+'" data-a="hit" data-v="'+i.id+'" data-k="'+k+'"'+(chosen.has(i.id+':'+k)?' class="sel"':'')+' aria-pressed="'+!!a[k]+'" aria-label="'+e+', half hour '+(k+1)+'"></button>').join('')+'</div>'+(n?'':'<button type="button" class="eye" id="e-'+i.id+'" data-a="stow" data-v="'+i.id+'" aria-label="Hide the '+e+' row">'+eyeIcon(true)+'</button>')+(ro?'<div class="ctl"><button class="pm" id="m-'+i.id+'" data-a="less" data-v="'+i.id+'" aria-label="30 minutes less for '+e+'"'+(n?'':' disabled')+'>−</button><b>'+hrs(n)+'</b><button class="pm" id="p-'+i.id+'" data-a="more" data-v="'+i.id+'" aria-label="30 minutes more for '+e+'"'+(tot<48?'':' disabled')+'>+</button>'+('<button id="rn-'+i.id+'" data-a="rename" data-v="'+i.id+'">Rename</button>')+'<button class="sw" id="cl-'+i.id+'" data-a="color" data-v="'+i.id+'"><i></i>Color</button>'+('<button class="grip" id="h-'+i.id+'" data-h="'+i.id+'" aria-label="Move '+e+'. Drag, or use the up and down arrow keys"><svg viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 8h14M5 12h14M5 16h14"/></svg></button>')+'</div>':'')+'</div>'}).join('')+(!main.stowFree?'<div class="free'+(tot<48?'':' none')+'" data-id="free"><span>'+label('Unallocated',48-tot)+'</span><div class="boxes">'+Array.from({length:48-tot},(_,k)=>'<button id="g-free-'+k+'" class="blank'+(chosen.has('free:'+k)?' sel':'')+'" data-a="hit" data-v="free" data-k="'+k+'" aria-label="Unallocated half hour '+(k+1)+'"></button>').join('')+'</div>'+(tot<48?'':'<button type="button" class="eye" id="e-free" data-a="stowfree" aria-label="Hide the Unallocated row">'+eyeIcon(true)+'</button>')+'</div>':'')+'</div>'+'<div id="stowbar"><div id="tools"><button type="button" id="b-names" data-a="names" aria-label="Task names: '+(view.names==='h'?'shown with hours':view.names?'shown':'hidden')+'" aria-pressed="'+!!view.names+'">'+'<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">'+(view.names?'<path fill="currentColor" d="M4 4h16v3h-6.5v13h-3V7H4z'+(view.names==='h'?'M4 22h16v1.5H4z':'')+'"/>':'<path fill="none" stroke="currentColor" d="M4.5 4.5h15v4h-5v11h-5v-11h-5z"/>')+'</svg></button><button type="button" id="b-disp" data-a="view" aria-haspopup="dialog" aria-label="Display settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18v12H3zM12 16v4M8 20h8"/></svg></button>'+(L.length?'<button type="button" id="b-stow" data-a="stowlist" aria-haspopup="dialog" aria-label="'+(L.filter(i=>stowed(i,b)).length+(main.stowFree?1:0))+' hidden rows. Visibility">'+eyeIcon(!(L.filter(i=>stowed(i,b)).length+(main.stowFree?1:0)))+'</button>':'')+'<button type="button" id="b-clock" data-a="clock" aria-label="Times" aria-expanded="'+clockOpen+'"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>'+(document.fullscreenEnabled?'<button type="button" id="b-fsm" data-a="fs" aria-label="'+(document.fullscreenElement?'Exit full screen':'Full screen')+'"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(document.fullscreenElement?'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5':'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5')+'"/></svg></button>':'')+'<button type="button" id="b-plan" data-a="gridv" aria-label="'+(view.grid?'Show the timeline':'Show the grid')+'"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="'+(view.grid?[3,10,17].flatMap(y=>[3,10,17].map(x=>'M'+x+' '+y+'h4v4h-4z')):[2,7.5,13,18.5].map(x=>'M'+x+' 4h3.5v16h-3.5z')).join('')+'"/></svg></button></div>'+(clockOpen?'<div class="foot clock">'+clockCells()+'</div>':'')+'</div>'+'<div class="foot clock"><svg id="logo" viewBox="0 0 44 44" width="44" height="44" role="img" aria-label="Time Budget"><rect x="0" y="0" width="13" height="13" rx="2" fill="#ccc"/><rect x="15.5" y="0" width="13" height="13" rx="2" fill="#ccc"/><rect x="31" y="0" width="13" height="13" rx="2" fill="#ccc"/><rect x="0.75" y="16.25" width="11.5" height="11.5" rx="1.5" fill="#000" stroke="#ccc" stroke-width="1.5"/><rect x="15.5" y="15.5" width="13" height="13" rx="2" fill="#ccc"/><rect x="31.75" y="16.25" width="11.5" height="11.5" rx="1.5" fill="#000" stroke="#ccc" stroke-width="1.5"/><rect x="0.75" y="31.75" width="11.5" height="11.5" rx="1.5" fill="#000" stroke="#ccc" stroke-width="1.5"/><rect x="15.5" y="31" width="13" height="13" rx="2" fill="#ccc"/><rect x="31.75" y="31.75" width="11.5" height="11.5" rx="1.5" fill="#000" stroke="#ccc" stroke-width="1.5"/></svg>'+elBtn()+'<button id="b-set" data-a="settings" aria-haspopup="dialog" aria-label="Menu" style="flex:none;width:44px;padding:0;display:grid;place-items:center"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>'+'</div>'+(chosen.size?'<div id="selbar"><span>'+chosen.size+' selected. '+(view.names?'Drag, or tap an activity name':'Drag to move')+'</span><button data-a="clear">Clear</button></div>':'');
  document.body.classList.toggle('fill',!main.drain);document.body.classList.toggle('boxr',!!main.boxRight);document.body.classList.toggle('picking',ro||chosen.size>0);
- if(P||G){psize();pdraw()}if(f&&!$('dlg').open)$(f)?.focus({preventScroll:true});fit();keep()}
+ if(G){psize();pnow()}if(f&&!$('dlg').open)$(f)?.focus({preventScroll:true});fit();keep()}
 /* squares as big as fit without scrolling, never under 30px */
 function fit(){}
 addEventListener('resize',fit);document.addEventListener('fullscreenchange',()=>render());
@@ -560,14 +532,7 @@ function placeSync(){const s=$('sync'),b=$('tools')?.getBoundingClientRect();s.h
 let syncT;function showSync(){placeSync();$('sync').classList.add('on');clearTimeout(syncT);syncT=setTimeout(()=>$('sync').classList.remove('on'),2500)}
 const place=()=>{placeToast();placeSync()};addEventListener('scroll',place,{passive:true});addEventListener('resize',place);new ResizeObserver(place).observe(document.querySelector('main'));
 const counts=b=>Object.fromEntries(live().filter(i=>b[i.id]?.length).map(i=>[i.id,b[i.id].length]));
-const act={ gridv:()=>{ses=null;setView({grid:!view.grid})},/* its icon is the view a tap switches to */
- /* the separate plan screen: no button leads here since the grid is on the main screen */
- plan:()=>{planOn=true;pwas=pt0=null;pun=[];pmsg='';ses=null;rsel.clear();render();scrollTo(0,0)},psave:()=>{planOn=false;render();scrollTo(0,0)},
- pcancel:()=>{planOn=false;if(pday===now)pcheck();if(pday===now&&pt0){const d={...days[now]};delete d.t0;days[now]=pt0.v?{...d,t0:pt0.v}:d;put(cur())}if(pday===now&&pwas!==pstate())psaveAt(...JSON.parse(pwas));render();scrollTo(0,0)},
- pmode:v=>{view.pmode=v;keepView();if(ses)pselect(pon());render()},pmove:d=>{if(ses){ses.at+=+d;pcommit()}},
- pdrop:()=>{if(ses)pout(ses)},
- phit:(v,t)=>{const k=v+':'+t.dataset.k;ses=null;rsel.has(k)?rsel.delete(k):rsel.add(k);render()},
- pcell:v=>{v=+v;if(!pcells()[v]){ses=null;rsel.clear();return render()}rsel.clear();const on=new Set(ses?.drop&&!pon().includes(v)?[]:pon());on.has(v)?on.delete(v):on.add(v);pselect([...on]);render()},
+const act={ gridv:()=>setView({grid:!view.grid}),/* its icon is the view that is showing */
  clock:()=>{clockOpen=!clockOpen;render();$('b-clock').focus()}, 
  until:()=>{dl={k:'until',id:'',was:{view:{...view},box:!!main.boxRight}};sheet()},
  end_at:()=>{dl={k:'end',id:'',val:view.bed};sheet()},
@@ -590,10 +555,10 @@ const act={ gridv:()=>{ses=null;setView({grid:!view.grid})},/* its icon is the v
  bsize:d=>{const el=document.querySelector('.row:not(.none) .boxes');if(!el)return;const W=rowIn(el),n=(view.ac||size())-d,z=boxFor(W,n);if(n>=4&&(d>0?z<=100:z>=12))setView({ac:n});sheet();$('bs-'+(d>0?'more':'less')).focus()},
  esize:d=>{setView({es:Math.round(Math.min(2.5,Math.max(.9,view.es+d*.1))*10)/10});sheet();$('es-'+(d>0?'more':'less')).focus()},
  fsize:d=>{setView({fs:Math.round(Math.min(2.5,Math.max(.9,view.fs+d*.1))*10)/10});sheet();$('fs-'+(d>0?'more':'less')).focus()},
- newday:()=>{dl=null;sheet();const old=copy(days[now]||{date:now}),was=cur(),b=cur();for(const k in b)b[k]=zeros(b[k].length);const t=Date.now(),any=Object.values(was).some(a=>a.some(Boolean));days[now]={...(days[now]||{}),t0:t,ev:[...(days[now]?.ev||[]),{t,a:'new day'}],rounds:[...(days[now]?.rounds||[]),...(any?[{t,blocks:was}]:[])]};const pd0=pdone();if(pd0.length)psaveAt(plans[now].at||[],[]);put(b);toast('New day started',()=>{const c=days[now];days[now]={...old,t0:old.t0||0,taps:old.taps||[],rounds:old.rounds||[],blocks:c.blocks,ev:[...(c.ev||[]),{t:Date.now(),a:'undo new day'}]};if(pd0.length)psaveAt(plans[now].at||[],pd0);put(was,old.tpl||'')})},
+ newday:()=>{dl=null;sheet();const old=copy(days[now]||{date:now}),was=cur(),b=cur();for(const k in b)b[k]=zeros(b[k].length);const t=Date.now(),any=Object.values(was).some(a=>a.some(Boolean));days[now]={...(days[now]||{}),t0:t,ev:[...(days[now]?.ev||[]),{t,a:'new day'}],rounds:[...(days[now]?.rounds||[]),...(any?[{t,blocks:was}]:[])]};put(b);toast('New day started',()=>{const c=days[now];days[now]={...old,t0:old.t0||0,taps:old.taps||[],rounds:old.rounds||[],blocks:c.blocks,ev:[...(c.ev||[]),{t:Date.now(),a:'undo new day'}]};put(was,old.tpl||'')})},
  look:()=>{main={...main,drain:!main.drain};save('settings/main',main);render()},
  clear:()=>{chosen.clear();render()},
- hit:(v,t)=>{if(!chosen.size&&v==='free')return;if(ro||chosen.size){const key=v+':'+t.dataset.k;chosen.has(key)?chosen.delete(key):chosen.add(key);return render()}const b=cur(),a=b[v],k=+t.dataset.k,on=!!a[k];ptap(v,on);a[k]=on?0:1;days[now]={...(days[now]||{}),taps:[...(days[now]?.taps||[]),{t:Date.now(),id:v,v:on?0:1,n:a.length,d:a.filter(Boolean).length}]};put(b,undefined,v)},
+ hit:(v,t)=>{if(!chosen.size&&v==='free')return;if(ro||chosen.size){const key=v+':'+t.dataset.k;chosen.has(key)?chosen.delete(key):chosen.add(key);return render()}const b=cur(),a=b[v],k=+t.dataset.k,on=!!a[k];a[k]=on?0:1;days[now]={...(days[now]||{}),taps:[...(days[now]?.taps||[]),{t:Date.now(),id:v,v:on?0:1,n:a.length,d:a.filter(Boolean).length}]};put(b,undefined,v)},
  log:()=>{dl={k:'log',id:''};sheet()},export:()=>{dl=null;sheet();exportCsv()},
  signin:()=>{dl=null;sheet();if(!cloud)return toast('Sign-in could not load. Check your connection');firebase.auth().signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>toast('Sign-in failed: '+e.code))},
  signout:()=>{dl=null;sheet();firebase.auth().signOut().then(()=>toast('Signed out. Data stays on this device'))},
@@ -637,8 +602,7 @@ $('dlg').addEventListener('input',e=>{if(!dl)return;if(e.target.id==='f-bh'||e.t
 $('dlg').addEventListener('submit',e=>{e.preventDefault();if(!dl||!ok())return;const d=dl,name=(d.name||'').trim();
  if(d.k==='end'){const v=$('f-end').value;if(!v)return;dl=null;sheet();return setView({bed:v})}
  if(d.k==='start'){const v=$('f-start').value;if(!v)return;dl=null;sheet();
-  const inDay=()=>(plans[now]?.at||[]).filter(p=>{const s=pslot(p);return s>=0&&s<48}).length,had=inDay();if(planOn)pt0??={v:days[now]?.t0};days[now]={...(days[now]||{}),t0:new Date(now+'T'+v).getTime()};
-  if(planOn){const n=had-inDay();pmsg='Starts '+hm(startMs())+'. '+(n>0?n+(n>1?' plans now fall':' plan now falls')+' outside the day':had?plans[now].at.some(p=>(p.t-startMs())%HALF)?'Plans are at the nearest half hour':'Plans kept their times':'')}put(cur());return render()}
+  days[now]={...(days[now]||{}),t0:new Date(now+'T'+v).getTime()};put(cur());return render()}
  if(d.k==='amt'){const b=cur(),room=48-used(b)+(b[d.id]?.length||0),n=Math.max(0,Math.round((+d.amt||0)*2));setN(b,d.id,Math.min(n,room));put(b);if(n>room)toast('Only '+hrs(room)+' fit in the day')}
  else if(!name)return;
  else if(d.k==='item'){d.id?saveItem({...it(d.id),name,color:d.color,end:d.end,hide:d.hide,stow:d.stow}):addItem(name,d.color,d.end,d.hide,d.stow)}
@@ -653,7 +617,7 @@ function unhold(){if(!hold)return;clearTimeout(hold.t);const done=hold.done;hold
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('.boxes button[data-a=hit]');if(!t||hold||mv||t.classList.contains('sel')||e.button||!ok())return;
  hold={p:e.pointerId,x:e.clientX,y:e.clientY,el:t,t:setTimeout(()=>{hold.done=skip=true;chosen.add(t.dataset.v+':'+t.dataset.k);t.classList.add('sel');navigator.vibrate?.(20);mv={p:hold.p,x:hold.x,y:hold.y,k:+t.dataset.k,v:t.dataset.v}},450)}});
 /* after the buzz the finger drags the box; it must not scroll the page instead */
-document.addEventListener('touchmove',e=>{if(hold?.done||mv?.ghost||pd?.go||pd?.held)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(hold?.done||mv?.ghost)e.preventDefault()},{passive:false});
 document.addEventListener('pointermove',e=>{if(hold&&!hold.done&&e.pointerId===hold.p&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>10){const{p,x,y}=hold,el=$(hold.el.id);unhold();
  if(chosen.size||!el||!ok())return;chosen.add(el.dataset.v+':'+el.dataset.k);el.classList.add('sel');mv={p,x,y,k:+el.dataset.k,v:el.dataset.v,solo:true}}});
 for(const n of['pointerup','pointercancel'])document.addEventListener(n,e=>{if(hold&&e.pointerId===hold.p)unhold()});
@@ -691,132 +655,27 @@ function peek(r,e){const was=r&&r.querySelector('.boxes .peek');if(!was)unpeek()
 /* how many boxes that stay put come before the preview */
 function spotIn(r){let n=0;for(const x of r.querySelectorAll('.boxes>*')){if(x.classList.contains('peek'))break;if(!x.classList.contains('sel'))n++}return n}
 /* a lone box that lands nowhere goes back unselected */
-function endMove(landed){$('aimt')?.remove();clearInterval(mv.scroll);mv.ghost?.remove();unpeek();if(mv.solo&&!landed)chosen.clear();mv=null}
+function endMove(landed){clearInterval(mv.scroll);mv.ghost?.remove();unpeek();if(mv.solo&&!landed)chosen.clear();mv=null}
 document.addEventListener('pointerdown',e=>{skip=false;const t=e.target.closest('.boxes button.sel');if(!t||mv||e.button)return;mv={p:e.pointerId,x:e.clientX,y:e.clientY,k:+t.dataset.k,v:t.dataset.v}});
 document.addEventListener('pointermove',e=>{if(!mv||e.pointerId!==mv.p)return;mv.at=e;
  if(!mv.ghost){if(Math.hypot(e.clientX-mv.x,e.clientY-mv.y)<8)return;mv.ghost=makeGhost(mv,e,$('g-'+mv.v+'-'+mv.k),chosen.size);
-  mv.scroll=setInterval(()=>{const y=mv.at.clientY,was=scrollY;const ay=aimAt(mv,mv.at).clientY,zb=($('pgrid')||$('grid')).getBoundingClientRect().bottom+8;if(mv.slot==null&&ay<Math.max(90,zb+30))scrollBy(0,-10);else if(y>innerHeight-90)scrollBy(0,10);if(scrollY!==was)aim(aimAt(mv,mv.at))},16);$('selbar')?.remove()}
+  mv.scroll=setInterval(()=>{const y=mv.at.clientY,was=scrollY;const ay=aimAt(mv,mv.at).clientY,zb=($('pgrid')||$('grid')).getBoundingClientRect().bottom+8;if(ay<Math.max(90,zb+30))scrollBy(0,-10);else if(y>innerHeight-90)scrollBy(0,10);if(scrollY!==was)aim(aimAt(mv,mv.at))},16);$('selbar')?.remove()}
  const a=aimAt(mv,e);mv.ghost.style.left=a.clientX+'px';mv.ghost.style.top=a.clientY+'px';aim(a)});
-/* rows to the day: a box dragged up onto the timeline or the grid lands in that half hour. Any box, checked or not, adds a plan there and
-   stays in its row, so no square that is already colored changes; only a row with every box checked moves a checked one. slotAt: the half hour under the point, or null outside */
-function slotAt(a){const sq=$('pgrid');if(planOn||!ok())return null;const z=(sq||$('grid')).getBoundingClientRect();if(!z.width||a.clientY>z.bottom+8)return null;if(sq)return pat(a);
- const t=tl.at;if(!t||!tl.V?.length)return null;const k=Math.max(0,Math.min(t.N-1,Math.floor((a.clientX-z.left-t.pad)/t.cell)))+(t.R===2&&a.clientY>z.top+10+t.tall/2?t.N:0);return tl.V[Math.min(k,tl.V.length-1)]}
-/* boxes add plans while the row has unchecked ones left; once all of those are planned, they move theirs. In a row with every box checked
-   they stand for its latest checked half hours, the same ones that unchecking takes */
-function upGroup(){const rest=[],all=pcells(rest),b=cur(),from=[],g=[];
- for(const i of tasks()){const a=b[i.id]||[],ks=[...chosen].filter(k=>k.slice(0,k.lastIndexOf(':'))===i.id).map(k=>+k.slice(k.lastIndexOf(':')+1)).sort((x,y)=>x-y),
-   at=d=>all.flatMap((x,s)=>x?.id===i.id&&!!x.d===d?[s]:[]),S=at(true),Q=at(false);let room=a.filter(x=>!x).length-Q.length,late=a.every(Boolean)&&S.slice(-ks.length);
-  for(const k of ks){const nth=a.slice(0,k).filter(x=>!x===!a[k]).length;if(late){const s=late.shift();if(s===undefined)continue;from.push(s);g.push({id:i.id,d:1})}
-   else if(room>0){room--;g.push({id:i.id})}else{const left=Q.filter(s=>!from.includes(s)),s=left[Math.min(nth,left.length-1)];if(s===undefined)continue;from.push(s);g.push({id:i.id})}}}
- return g.length?{rest,from,base:all.map((x,s)=>from.includes(s)?null:x),g:g.map((x,off)=>({...x,off}))}:null}
-/* plans never disturb checked blocks: they take the nearest half hours without one */
-function upLand(u,at){if(u.g.some(x=>x.d)){const r=papply({...u,at});return{c:r.c,g:[],at:0,on:r.g.map(x=>r.at+x.off)}}
- const c=[...u.base],free=c.flatMap((x,s)=>x?.d?[]:[s]);let n=0;free.forEach((s,k)=>{if(Math.abs(s-at)<Math.abs(free[n]-at))n=k});n=Math.max(0,Math.min(n,free.length-u.g.length));
- const on=free.slice(n,n+u.g.length);on.forEach((s,k)=>c[s]={id:u.g[k].id});return{c,g:[],at:0,on}}
-/* the landing spot, hollow in the activity's color: a bar in the timeline, a square in the grid, with its time above */
-function upShow(l){if($('pgrid'))pdraw(l&&{fix:l});else{const c=l?l.c:pcells();document.querySelectorAll('#grid>i').forEach((e,k)=>{const s=tl.V[k],x=c[s],on=l?.on.includes(s);e.removeAttribute('style');if(x&&(on||x.d||!it(x.id).hide))e.style.setProperty(x.d&&!on?'--c':'--p',it(x.id).color)});tickNow()}
- let t=$('aimt');if(!l?.on.length)return t?.remove();t??=document.body.appendChild(Object.assign(document.createElement('div'),{id:'aimt'}));const z=($('mgrid')||$('grid')).getBoundingClientRect(),ms=startMs();
- t.textContent=hm(ms+l.on[0]*HALF)+' – '+hm(ms+(l.on[l.on.length-1]+1)*HALF);t.style.top=(z.top>=36?z.top-38:z.bottom+4)+'px'}
-const upUndo=was=>{const day=now;return()=>{if(day!==now)return;ses=null;pcheck();psaveAt(...JSON.parse(was));render()}};
-function upDrop(u,at){const was=pstate(),l=upLand(u,at),n=u.g.length,ck=u.g.filter(x=>x.d).length;pun=[];pwrite(l.c,u.rest);render();if(was===pstate()||!l.on.length)return;
- toast((n>1?n+' blocks':it(u.g[0].id).name)+(ck?' moved to ':' planned for ')+hm(startMs()+l.on[0]*HALF)+(n<2&&!view.grid&&it(u.g[0].id).hide?', hidden in the timeline':''),upUndo(was))}
-function aim(e){const s=slotAt(e);if(s!==null&&(mv.up??=upGroup()||0)){if(mv.over){unpeek();mv.over=null}if(mv.slot!==s){mv.slot=s;upShow(upLand(mv.up,s))}mv.ghost.hidden=true;return}
- if(mv.slot!=null){mv.slot=null;upShow(null);mv.ghost.hidden=false}const r=under(e)||null;if(mv.over!==r){unpeek();mv.over=r}peek(r,e)}
-document.addEventListener('pointerup',e=>{if(!mv||e.pointerId!==mv.p)return;const dragged=!!mv.ghost,a=aimAt(mv,e),up=dragged&&slotAt(a),on=typeof up==='number'&&upGroup();if(on){endMove(true);skip=true;chosen.clear();return upDrop(on,up)}const r=dragged&&under(a);if(r)aim(a);const at=r?spotIn(r):0,M=r&&mv.map;endMove(r);if(!dragged)return;skip=true;M?swapSel(r.dataset.id,M):r?moveSel(r.dataset.id,at):render()});
+function aim(e){const r=under(e)||null;if(mv.over!==r){unpeek();mv.over=r}peek(r,e)}
+document.addEventListener('pointerup',e=>{if(!mv||e.pointerId!==mv.p)return;const dragged=!!mv.ghost,a=aimAt(mv,e),r=dragged&&under(a);if(r)aim(a);const at=r?spotIn(r):0,M=r&&mv.map;endMove(r);if(!dragged)return;skip=true;M?swapSel(r.dataset.id,M):r?moveSel(r.dataset.id,at):render()});
 document.addEventListener('pointercancel',e=>{if(mv&&e.pointerId===mv.p){endMove();render()}});
-/* plan mode. A day's plan is its own document, settings/plan-DATE: {date, at:[{t: start in ms, id: activity}], done:[the same]}, so
-   nothing that saves a day, an activity or the settings (a page still on an older version included) ever writes over it.
-   at: planned blocks. done: where checked blocks sit, kept only once one has been moved by hand; whether a block is checked is still
-   decided by the day alone. Both keep their clock time: each shows in the half hour nearest to it, counted from Day start.
-   Checked blocks without a place of their own fill the first half hours that hold no checked block, and only cover the plans there */
-const HALF=18e5,pslot=p=>Math.round((p.t-startMs())/HALF),pdone=()=>plans[now]?.done||[],pstate=()=>JSON.stringify([plans[now]?.at||[],pdone()]);
-function psolid(){const c=Array(48).fill(null),n={};for(const id of[...full.b,...full.e])n[id]=(n[id]||0)+1;
- for(const p of[...pdone()].sort((a,b)=>a.t-b.t)){const s=pslot(p);if(s>=0&&s<48&&!c[s]&&n[p.id]>0){c[s]={id:p.id,d:1};n[p.id]--}}
- const rest=a=>a.reduceRight((o,id)=>n[id]>0?(n[id]--,[id,...o]):o,[]),b=rest(full.b),e=rest(full.e);
- for(const id of b){const s=c.indexOf(null);if(s>=0)c[s]={id,d:1}}for(const id of e.reverse()){const s=c.lastIndexOf(null);if(s>=0)c[s]={id,d:1}}return c}
-/* the whole grid: {id, d:1} checked, {id} planned, null free. rest gets the plans that are out of sight (covered, outside the 24 hours,
-   or of a deleted activity); they are left as they are */
-function pcells(rest=[]){const c=psolid();for(const p of plans[now]?.at||[]){const s=pslot(p),x=c[s];if(s>=0&&s<48&&!x&&items[p.id]&&!items[p.id].gone)c[s]={id:p.id};else if(!x||x.d)rest.push(p)}return c}
-/* a tap on a box once blocks have been moved by hand: every checked block keeps its own half hour. Unchecking empties the latest one of
-   that activity; checking it again right away fills the same one, any other check the first one without a checked block */
-let undone=[];
-function ptap(id,off){if(!pdone().length)return;const c=psolid(),last=undone[undone.length-1];let s;
- if(off){s=c.findLastIndex(x=>x?.id===id);if(s<0)return;c[s]=null;undone.push({id,day:now,t:startMs()+s*HALF})}
- else{const u=last?.id===id&&last.day===now?pslot(undone.pop()):(undone=[],-1);s=u>=0&&u<48&&!c[u]?u:it(id).end?c.lastIndexOf(null):c.indexOf(null);if(s<0)return;c[s]={id,d:1}}
- psaveAt(plans[now].at||[],c.flatMap((x,k)=>x?[{t:startMs()+k*HALF,id:x.id}]:[]))}
-function psaveAt(at,done){plans[now]={...(plans[now]||{}),date:now,at,done};save('settings/plan-'+now,plans[now])}
-function pwrite(c,rest){const t0=startMs(),list=f=>c.flatMap((x,s)=>x&&f(x)?[{t:t0+s*HALF,id:x.id}]:[]),ids=a=>a.map(x=>x?.d?x.id:0).join(),
-  moved=pdone().length||ids(c)!==ids(psolid());undone=[];psaveAt([...list(x=>!x.d),...rest.filter(p=>{const x=c[pslot(p)];return !x||x.d})],moved?list(x=>x.d):[])}
-/* a selection is the blocks being placed (g, each with its distance from the first), where the first one goes (at), and the grid
-   without them (base). Every move starts again from base, so blocks only passed over on the way stay untouched */
-const pon=()=>ses?ses.g.map(x=>ses.at+x.off):[],psig=()=>JSON.stringify([now,startMs(),pcells()]);
-function pselect(on){const rest=[],c=pcells(rest);on.sort((a,b)=>a-b);if(!on.length){ses=null;return}ses={rest,from:planOn?[]:[...on],base:c.map((x,s)=>on.includes(s)?null:x),at:on[0],g:on.map(s=>({...c[s],off:s-on[0]}))};ses.sig=psig()}
-function prows(at){const rest=[],g=tasks().flatMap(i=>[...rsel].filter(k=>k.slice(0,k.lastIndexOf(':'))===i.id).map(()=>i.id)).map((id,off)=>({id,off}));return{base:pcells(rest),rest,g,at}}
-function papply(s){let c=[...s.base];const g=s.g.filter(x=>x.off<48);if(!g.length)return{c,g,at:0};
- const at=Math.max(-g[0].off,Math.min(47-g[g.length-1].off,s.at)),to=new Map(g.map(x=>[at+x.off,x.d?{id:x.id,d:1}:{id:x.id}])),off=[];
- if(!planOn||view.pmode!=='insert')to.forEach((x,k)=>{if(c[k])off.push(c[k]);c[k]=x});
- /* insert: whatever is in the way moves later, in order, until free half hours take it up */
- else{for(let k=0;k<48;k++){const b=s.base[k];if(b&&(to.has(k)||off.length))off.push(b);c[k]=to.get(k)||(off.length?off.shift():b)}}
- /* a planned block that lost its place goes back to its row; a checked one is never lost, it takes the first free half hour */
- for(const x of off)if(x.d){let k=(s.from||[]).find(j=>!c[j])??c.indexOf(null);if(k<0)k=c.findIndex((y,j)=>!y.d&&!to.has(j));if(k<0)k=c.findIndex(y=>!y.d);if(k>=0)c[k]=x}
- return{c,g,at}}
-/* taking a selection out: every block goes back to its row, and a checked one is unchecked there. pun lists those for Cancel */
-function pout(s){ses=null;for(const x of s.g)if(x.d){const b=cur(),a=b[x.id]||[],k=a.lastIndexOf(1),t=Math.max(Date.now(),(pun[pun.length-1]?.t||0)+1);if(k<0)continue;a[k]=0;pun.push({id:x.id,k,t});
-  days[now]={...(days[now]||{}),taps:[...(days[now]?.taps||[]),{t,id:x.id,v:0,n:a.length,d:a.filter(Boolean).length}]};put(b,undefined,x.id)}
- pwrite(s.base,s.rest);render()}
-function pcheck(){if(!pun.length)return;const b=cur(),ts=pun.map(x=>x.t);for(const x of pun)if(b[x.id]?.[x.k]===0)b[x.id][x.k]=1;days[now]={...days[now],taps:(days[now].taps||[]).filter(e=>!ts.includes(e.t))};pun=[];put(b)}
-function pcommit(){const r=papply(ses);ses.g=r.g;ses.at=r.at;rsel.clear();pwrite(r.c,ses.rest);if(!r.g.length)ses=null;else ses.sig=psig();render()}
-const pleft=(i,b,c)=>Math.max(0,(b[i.id]||[]).filter(x=>!x).length-c.filter(x=>x&&!x.d&&x.id===i.id).length);
-const ptime=s=>{const d=new Date(startMs()+s*HALF),h=d.getHours(),m=d.getMinutes();return(h%12||12)+(m?':'+pad(m):'')+(h<12?'a':'p')};
-function planView(b,L){if(pday!==now||pwas===null){pday=now;pwas=pstate();pt0=null;pun=[];ses=null;rsel.clear()}if(ses&&ses.sig!==psig())ses=null;const c=pcells(),ic=d=>'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>',
-  btn=(id,a,v,t,d,x='')=>'<button type="button" id="'+id+'" data-a="'+a+'" data-v="'+v+'" aria-label="'+t+'"'+x+'>'+ic(d)+'</button>',mode=(v,t,d)=>btn('pm-'+v,'pmode',v,t,d,' aria-pressed="'+((view.pmode==='insert')===(v==='insert'))+'"');
- for(const k of rsel){const q=k.lastIndexOf(':'),i=items[k.slice(0,q)];if(!i||+k.slice(q+1)>=pleft(i,b,c))rsel.delete(k)}
- return '<div id="plan"><div id="pread" role="status"></div><div id="pgrid" role="group" aria-label="Plan, half hours from day start">'+c.map((_,s)=>(s%8?'':'<small>'+ptime(s)+'</small>')+'<button type="button" id="pc-'+s+'" data-a="pcell" data-v="'+s+'"></button>').join('')+'</div><div id="pctl">'+
-  mode('over','Overwrite what is there','M5 13h14v8H5zM12 2v8M8.5 6.5L12 10l3.5-3.5')+mode('insert','Insert and push the rest later','M5 3v18M10 12h11M16.5 7.5L21 12l-4.5 4.5')+'<i></i>'+
-  btn('p-drop','pdrop','','Take out of the plan','M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13')+btn('p-left','pmove',-1,'Earlier','M15 5l-7 7 7 7')+btn('p-right','pmove',1,'Later','M9 5l7 7-7 7')+'</div></div>'+
-  '<div id="list" role="group" aria-label="Blocks left to plan">'+L.filter(i=>!stowed(i,b)&&(b[i.id]||[]).length).map(i=>{const n=pleft(i,b,c),e=esc(i.name);return '<div class="row'+(n?'':' none')+'" data-id="'+i.id+'" style="--c:'+i.color+'"><span class="lab">'+label(e,n)+'</span><div class="boxes">'+Array.from({length:n},(_,k)=>'<button type="button" id="ph-'+i.id+'-'+k+'" data-a="phit" data-v="'+i.id+'" data-k="'+k+'" class="'+(rsel.has(i.id+':'+k)?'psel':'')+'" aria-pressed="false" aria-label="'+e+', block to plan '+(k+1)+'"></button>').join('')+'</div></div>'}).join('')+'</div><div id="pbar"><div><button type="button" id="b-pstart" data-a="start_at" aria-haspopup="dialog"><small>Day start</small><span>'+hm(startMs())+'</span></button><button type="button" class="go" data-a="psave">Save</button><button type="button" data-a="pcancel">Cancel</button></div></div>'}
-/* whole pixels; a short window gets smaller squares so the rows stay in view */
-/* squares per row of the grid on the main screen: 12 is six hours */
-const ACROSS=12,gridSquares=()=>Array.from({length:48},(_,s)=>'<button type="button" id="pc-'+s+'" data-a="pcell" data-v="'+s+'"></button>').join('');
-function psize(){const g=$('pgrid');if(g&&!planOn){/* in the screen's own pixels: squares as big as fit, the gap that leaves least over */
-  const D=devicePixelRatio||1,W=Math.floor(g.parentNode.clientWidth*D),n=ACROSS;let p=Math.round(2*D);const left=q=>(W-(n-1)*q)%n;for(let q=p;q<=Math.round(4*D);q++)if(left(q)<left(p))p=q;
-  g.style.setProperty('--across',n);g.style.setProperty('--pg',p/D+'px');g.style.setProperty('--pc',Math.floor((W-(n-1)*p)/n)/D+'px');g.style.marginLeft=Math.floor(left(p)/2)/D+'px';return}
- if(g)g.style.setProperty('--pc',Math.max(24,Math.min(46,Math.floor((g.clientWidth-66)/8),Math.floor((innerHeight*.45-20)/6)))+'px')}
+/* the day as squares, 12 (six hours) to a row, to look at only: the checked half hours in the same order as the timeline.
+   Documents settings/plan-DATE hold places and plans from builds 176 to 191; nothing reads them any more */
+const HALF=18e5,ACROSS=12;
+function gridSquares(){const c=Array(48).fill('');full.b.forEach((id,k)=>c[k]=id);full.e.forEach((id,k)=>c[48-full.e.length+k]=id);
+ return c.map((id,k)=>'<i id="pc-'+k+'"'+(id?(it(id).hide?' class="hid"':'')+' style="--c:'+it(id).color+'"':'')+'></i>').join('')}
+/* in the screen's own pixels: squares as big as fit, the gap that leaves least over */
+function psize(){const g=$('pgrid');if(!g)return;const D=devicePixelRatio||1,W=Math.floor(g.parentNode.clientWidth*D),n=ACROSS,left=q=>(W-(n-1)*q)%n;let p=Math.round(2*D);for(let q=p;q<=Math.round(4*D);q++)if(left(q)<left(p))p=q;
+ g.style.setProperty('--across',n);g.style.setProperty('--pg',p/D+'px');g.style.setProperty('--pc',Math.floor((W-(n-1)*p)/n)/D+'px');g.style.marginLeft=Math.floor(left(p)/2)/D+'px'}
 addEventListener('resize',psize);
-/* paints the squares in place, so a finger holding one never loses it. s: the blocks on the move, or null for none */
-function pdraw(s=ses,away=''){if(!$('pgrid'))return;const r=s?s.fix||papply(s):{c:pcells(),g:[],at:0},aim=s?.fix?.on,on=r.g.map(x=>r.at+x.off),t0=startMs();
- for(let k=0;k<48;k++){const e=$('pc-'+k),x=r.c[k];e.className=x?(aim?.includes(k)?'pl aim':x.d?'solid':'pl')+(on.includes(k)?' on':'')+(!planOn&&it(x.id).hide&&!aim?.includes(k)?' hid':''):'';e.style.setProperty('--c',x?it(x.id).color:'');
-  e.setAttribute('aria-pressed',on.includes(k));e.setAttribute('aria-label',hm(t0+k*HALF)+', '+(x?it(x.id).name+(x.d?', checked':', planned'):'free'))}
- if(!planOn)return pnow();
- const ids=[...new Set(r.g.map(x=>x.id))];
- $('pread').innerHTML=away||!on.length?'<span>'+(away||pmsg||(r.c.some(Boolean)?'Slide any square to move it':'Drag blocks onto the grid'))+'</span>':(ids.length===1?'<span>'+esc(it(ids[0]).name)+'</span>':'')+'<b>'+hm(t0+on[0]*HALF)+' – '+hm(t0+(on[on.length-1]+1)*HALF)+'</b>';
- for(const k of['p-drop','p-left','p-right'])$(k).disabled=!ses;pnow()}
+/* the white line: now */
 function pnow(){if(!$('pgrid'))return;const n=(Date.now()-startMs())/HALF,e=$('pnow')||Object.assign(document.createElement('b'),{id:'pnow'});if(n<0||n>=48)return e.remove();e.style.left=n%1*100+'%';$('pc-'+Math.floor(n)).append(e)}
-/* same gestures as the rows outside plan mode: slide takes one block (or all the selected ones), long press selects, then drags */
-const pat=e=>{const a=$('pc-0').getBoundingClientRect(),z=$('pc-47').getBoundingClientRect(),n=(v,lo,hi,k)=>Math.max(0,Math.min(k-1,Math.floor((v-lo+2)/(hi-lo+4)*k)));const c=planOn?8:ACROSS;return e.clientY>z.bottom+24?null:n(e.clientY,a.top,z.bottom,48/c)*c+n(e.clientX,a.left,z.right,c)};
-document.addEventListener('pointerdown',e=>{if(!planOn||pd||$('dlg').open)return;if(pmsg){pmsg='';pdraw()}});
-document.addEventListener('pointerdown',e=>{const t=e.target.closest('#pgrid .pl,#pgrid .solid,.boxes button[data-a=phit]');if(!t||pd||e.button||!ok())return;const row=t.dataset.a==='phit',key=row?t.dataset.v+':'+t.dataset.k:+t.dataset.v;
- pd={p:e.pointerId,x:e.clientX,y:e.clientY,row,key,t:setTimeout(()=>{pd.held=true;navigator.vibrate?.(20);if(row){ses=null;rsel.add(key);t.classList.add('psel');pdraw()}else{rsel.clear();pselect([...new Set([...(ses?.drop&&!pon().includes(key)?[]:pon()),key])]);pdraw()}},450)}});
-document.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.p)return;
- if(!pd.go){if(Math.hypot(e.clientX-pd.x,e.clientY-pd.y)<(pd.held?8:10))return;clearTimeout(pd.t);
-  if(pd.row){ses=null;if(!rsel.has(pd.key)){rsel.clear();rsel.add(pd.key)}pd.go=prows(0);pd.grab=0;document.querySelectorAll('.boxes [data-a=phit]').forEach(x=>x.classList.toggle('psel',rsel.has(x.dataset.v+':'+x.dataset.k)))}
-  else{rsel.clear();document.querySelectorAll('.psel').forEach(x=>x.classList.remove('psel'));if(!pon().includes(pd.key))pselect([pd.key]);pd.go={...ses};pd.grab=pd.key-ses.at}
-  pd.ghost=makeGhost(pd,e,$(pd.row?'ph-'+pd.key.replace(/:(\d+)$/,'-$1'):'pc-'+pd.key),pd.go.g.length)}
- const a=aimAt(pd,e),at=pat(a);pd.at=at;pd.ghost.hidden=at!==null&&e.pointerType!=='touch';pd.ghost.style.left=a.clientX+'px';pd.ghost.style.top=a.clientY+'px';
- at===null?pdraw({...pd.go,g:[]},pd.row?'Drag blocks onto the grid':pd.go.g.some(x=>x.d)?'Let go to uncheck and put back':'Let go to put back'):pdraw({...pd.go,at:at-pd.grab})});
-function pfinish(e,cancel){if(!pd||e.pointerId!==pd.p)return;const d=pd;clearTimeout(d.t);d.ghost?.remove();pd=null;
- if(!d.go){if(d.held){skip=true;render()}else if(d.missed)setTimeout(render,80);return}
- skip=true;if(cancel){if(d.row)rsel.clear();return render()}
- if(!planOn){const was=pstate(),g=d.go.g,many=g.length>1,nm=many?g.length+' blocks':it(g[0].id).name;pun=[];
-  if(d.at===null){pout(d.go);return toast(g.some(x=>x.d)?nm+' unchecked':'Plan removed: '+nm,upUndo(was))}
-  ses={...d.go,at:d.at-d.grab};pcommit();const at=ses?.at;ses=null;render();if(was!==pstate())toast(nm+' moved to '+hm(startMs()+at*HALF),upUndo(was));return}
- if(d.at===null){if(d.row)rsel.clear();else return pout(d.go);return render()}
- ses={...d.go,at:d.at-d.grab,drop:true};/* a dropped block stays selected for the arrows; the next tap starts over */pcommit()}
-document.addEventListener('pointerup',e=>pfinish(e));document.addEventListener('pointercancel',e=>pfinish(e,true));
-/* a tap on anything that is not a button or a block lets go of the whole selection */
-document.addEventListener('click',e=>{if(!(planOn||view.grid)||skip||!(ses||rsel.size)||$('dlg').open||e.target.closest('button,#toast'))return;ses=null;rsel.clear();render()});
-document.addEventListener('contextmenu',e=>{if(e.target.closest('#pgrid'))e.preventDefault()});
-const movable=o=>!!o&&o.classList.contains('row')&&!planOn;
+const movable=o=>!!o&&o.classList.contains('row');
 let lift=null;
 function unlift(){if(lift){clearTimeout(lift.t);lift=null}if(window.holding){window.holding=false;if(window.missed){window.missed=false;setTimeout(render,80)}}}
 document.addEventListener('pointerdown',e=>{const t=e.target.closest('.lab');if(!t||lift||drag||chosen.size||e.button||!ok()||!movable(t.parentNode))return;skip=false;
@@ -918,8 +777,6 @@ async function boot(d){h=self.claude?.hot;applyView();render();setInterval(tick,
  const list=(q,name,o,f)=>{const seen={};for(const s of q.docs){seen[s.id]=1;if(!lock(name+'/'+s.id))o[s.id]=f(s)}if(!q.metadata.fromCache){for(const k in o)if(!seen[k]&&!lock(name+'/'+k))delete o[k];ready[name]=1}got()};
  db.collection('items').onSnapshot(q=>list(q,'items',items,s=>({...s.data(),id:s.id})),die);
  db.collection('days').where('date','>=','0000').onSnapshot(q=>list(q,'days',days,s=>copy(s.data())),die);
- db.collection('settings').onSnapshot(q=>{const old=pstate(),seen={};for(const s of q.docs)if(s.id.startsWith('plan-')){const k=s.id.slice(5);seen[k]=1;if(!lock('settings/'+s.id))plans[k]=copy(s.data())}
-  if(!q.metadata.fromCache)for(const k in plans)if(!seen[k]&&!lock('settings/plan-'+k))delete plans[k];if(old!==pstate())render()},()=>{});
  db.doc('settings/main').onSnapshot(s=>{if(!lock('settings/main')&&s.exists)main=copy(s.data());if(!s.metadata.fromCache)ready.main=1;got()},die)}
 if(self.claude?.hot?.ready)claude.hot.ready(boot);else boot(self.claude?.hot?.data??{});
 }
